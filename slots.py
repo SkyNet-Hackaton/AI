@@ -11,8 +11,16 @@ class SlotExtractor:
             if c not in denied and c not in intents: intents.append(c)
         def fact(c,k,v,e=None):
             if len(v)<=500 and len(e or text)<=1000: facts.append(Fact(category=c,key=k,value=v,evidence=e or text))
-        if re.search(r'не груз|пропада|пропал|нет интернет|не работа|обрыв|сбой|не ловит|отключил|скорост\w* (?:пада|упал|низк)|обрыва',t):
-            add('technical'); fact('technical','symptom', 'нестабильное соединение' if re.search(r'пропада|обрыв|обрыва',t) else 'низкая скорость' if re.search(r'скорост\w* (?:пада|упал|низк)',t) else 'нет доступа в интернет')
+        # "Хочу интернет мощнее" is a request for more speed, not a commercial
+        # proposal and not an empty phrase. Require both an upgrade word and a
+        # request cue so "у меня мощный интернет" is not misread as a symptom.
+        speed_up=bool(
+            re.search(r'мощн|скорост|быстр|усил|ускор|повыс|увелич|побольше|побыстрее',t)
+            and re.search(r'хоч|хотел|нужн|надо|можно|сдела|подключ|перей|переход|повыс|увелич|усил|ускор|дайте|добав',t)
+            and not re.search(r'роутер|маршрутизатор|оборудован|приставк',t))
+        if re.search(r'не груз|пропада|пропал|нет интернет|не работа|обрыв|сбой|не ловит|отключил|скорост\w* (?:пада|упал|низк)|обрыва|медленн|тормоз|долго груз|плохо груз|буфериз|лагает',t) or speed_up:
+            add('technical'); fact('technical','symptom', 'нестабильное соединение' if re.search(r'пропада|обрыв|обрыва',t) else 'низкая скорость' if speed_up or re.search(r'скорост\w* (?:пада|упал|низк)|медленн|тормоз|долго груз|плохо груз|буфериз|лагает',t) else 'нет доступа в интернет')
+            if speed_up: fact('technical','goal','сделать интернет быстрее')
         # A money transfer with a billing/account cue is a payment report,
         # not a request to transfer a service or speak to another department.
         transfer_to_account = bool(re.search(r'\bперевод\w*\b|\bперевел\w*\b',t) and re.search(r'на\s+(?:лицевом\s+)?счете|лицевой\s+счет|баланс',t))
@@ -38,6 +46,18 @@ class SlotExtractor:
         elif selected not in context.get('issues',{}): selected=None
         if selected in denied: selected=None
         if selected: add(selected)
+        # An answer to a pending free-text goal is the goal, even when it names a
+        # symptom as the reason ("нужен роутер мощнее, потому что интернет медленный").
+        # A soft speed complaint used as that reason must not fork a second issue.
+        if active and pending=='goal':
+            answer=t.strip(' .!'); raw=text.strip(' .!')
+            soft=re.search(r'медленн|тормоз|долго груз|плохо груз|буфериз|лагает|скорост\w* (?:пада|упал|низк)',t)
+            hard=re.search(r'не груз|пропада|пропал|нет интернет|не работа|обрыв|сбой|не ловит|отключил',t)
+            if active!='technical' and soft and not hard and re.search(r'потому что|так как|из-за|поэтому',t) and set(intents)<={active,'technical'}:
+                intents=[c for c in intents if c!='technical']
+            if (answer and not re.match(r'(?:не знаю|не помню|не скажу|не уверен)',answer)
+                    and not (set(intents)-{active,'technical'})):
+                fact(active,'goal',raw); add(active)
         # A short response is only interpreted against the pending slot.
         if active and pending=='payment_status' and not any(f.key==pending for f in facts):
             if re.search(r'не (?:знаю|помню|уверен)',t): fact(active,pending,'неизвестно'); add(active)

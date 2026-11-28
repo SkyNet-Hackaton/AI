@@ -18,8 +18,72 @@ class TestAI(unittest.TestCase):
     def test_no_priority_guess(self):self.assertIsNone(self.ask('С моего').selected_category)
     def test_payment(self):self.assertEqual(self.ask('Нет',context={'active_category':'billing','pending_field':'payment_status'}).facts[0].value,'не зачислен')
     def test_address_correction(self):self.assertEqual(self.ask('Нет, дом 12А',context={'state':'confirm','active_category':'connection','issues':{'connection':{'facts':{'address':{'value':'улица Тестовая, дом 12'}}}}}).facts[0].value,'улица Тестовая, дом 12А')
+    def test_equipment_goal_hears_expanded_answer(self):
+        ctx={'state':'collect','active_category':'equipment','pending_field':'goal','issues':{'equipment':{'facts':{}}}}
+        text='Ну, я хочу, чтобы он был мощнее, потому что мне кажется, что интернет какой-то медленный на моём устройстве'
+        a=self.ask(text,context=ctx)
+        self.assertEqual(a.intents,['equipment'])
+        self.assertEqual([(f.category,f.key,f.value) for f in a.facts],[('equipment','goal',text)])
+    def test_equipment_goal_hears_short_router_answer(self):
+        ctx={'state':'collect','active_category':'equipment','pending_field':'goal','issues':{'equipment':{'facts':{}}}}
+        a=self.ask('Мне нужен роутер помощнее',context=ctx)
+        self.assertEqual(a.intents,['equipment'])
+        self.assertEqual(a.facts[0].key,'goal')
+    def test_equipment_goal_with_router_and_slow_reason_stays_one_issue(self):
+        ctx={'state':'collect','active_category':'equipment','pending_field':'goal','issues':{'equipment':{'facts':{}}}}
+        a=self.ask('Мне нужен роутер помощнее, потому что интернет медленный',context=ctx)
+        self.assertEqual(a.intents,['equipment'])
+        self.assertTrue(any(f.key=='goal' and 'роутер помощнее' in f.value for f in a.facts))
+    def test_speed_up_request_is_technical_and_keeps_its_goal(self):
+        for text in ('Здравствуйте, я вот хочу интернет сделать более мощным',
+                     'Мне нужно увеличить скорость интернета',
+                     'Хочу, чтобы интернет был побыстрее'):
+            with self.subTest(text=text):
+                a=self.ask(text)
+                self.assertEqual(a.intents,['technical'])
+                facts={f.key:f.value for f in a.facts}
+                self.assertEqual(facts.get('symptom'),'низкая скорость')
+                self.assertEqual(facts.get('goal'),'сделать интернет быстрее')
+    def test_upgrade_request_is_not_a_commercial_proposal(self):
+        a=self.ask('Хочу сделать интернет мощнее')
+        self.assertNotIn('commercial',a.intents)
+        self.assertNotIn('equipment',a.intents)
+    def test_power_word_without_request_is_not_a_speed_goal(self):
+        a=self.ask('У меня мощный интернет, но он не работает')
+        self.assertIn('technical',a.intents)
+        self.assertEqual({f.key for f in a.facts},{'symptom'})
+        self.assertEqual(a.facts[0].value,'нет доступа в интернет')
+    def test_mne_nado_router_is_not_a_refusal(self):
+        a=self.ask('Мне надо понять, какой роутер купить, чтобы интернет был мощнее')
+        self.assertIn('equipment',a.intents)
+    def test_hard_fault_while_answering_equipment_goal_still_opens_technical(self):
+        ctx={'state':'collect','active_category':'equipment','pending_field':'goal','issues':{'equipment':{'facts':{}}}}
+        a=self.ask('Нужен роутер помощнее, потому что интернет постоянно пропадает',context=ctx)
+        self.assertTrue({'technical','equipment'}.issubset(set(a.intents)))
+        self.assertTrue(any(f.category=='equipment' and f.key=='goal' for f in a.facts))
     def test_faq(self):self.assertEqual(self.ask('Как оплатить интернет?').source_ids,['payment_methods'])
     def test_non_approved(self):self.assertIsNone(self.ask('Сколько стоит аренда роутера?').answer_id)
+    def test_guides_select_three_diagnostics(self):
+        cases={
+            'Не работает интернет на ноутбуке, роутер горит':'guide_internet_one_device',
+            'Нет интернета на всех устройствах, роутер не работает':'guide_internet_all_devices',
+            'Медленно грузит видео, вай-фай совсем слабый':'guide_slow_wifi',
+        }
+        for text,guide_id in cases.items():
+            with self.subTest(text=text):
+                guide=self.service.guide(text)
+                self.assertEqual(guide['guide_id'],guide_id)
+                self.assertTrue(guide['synthetic'])
+                self.assertTrue(1<=len(guide['steps'])<=3)
+    def test_guide_uses_collected_devices_and_stays_bounded(self):
+        self.assertEqual(self.service.guide('нет доступа в интернет',{'devices':'телефон'})['guide_id'],'guide_internet_one_device')
+        self.assertEqual(self.service.guide('нет доступа в интернет',{'devices':'телефон, ноутбук'})['guide_id'],'guide_internet_all_devices')
+        self.assertIsNone(self.service.guide('Как оплатить интернет?'))
+    def test_guide_endpoint_is_read_only(self):
+        r=self.client.post('/v1/guide',json={'text':'Медленно грузит видео, вай-фай'});self.assertEqual(r.status_code,200,r.text)
+        self.assertEqual(r.json()['guide']['guide_id'],'guide_slow_wifi')
+        r=self.client.post('/v1/guide',json={'text':'Как оплатить интернет?'});self.assertEqual(r.status_code,200,r.text);self.assertIsNone(r.json()['guide'])
+
     def test_rag(self):self.assertEqual(self.service.knowledge.search('аренда роутера')[0]['id'],'demo_equipment')
     def test_unknown(self):self.assertEqual(self.ask('Эээ').action,'clarify')
     def test_allowed(self):self.assertNotEqual(self.ask('Как оплатить?',allowed_actions=['clarify','collect']).action,'answer')
@@ -38,7 +102,8 @@ class TestAI(unittest.TestCase):
         with patch('provider.httpx.post') as post:
             post.return_value.json.return_value=response;self.assertEqual(p.complete({'text':'hello'}).action,'clarify');self.assertEqual(post.call_args.args[0],'http://localhost:1234/v1/chat/completions');self.assertEqual(post.call_args.kwargs['json']['model'],'model')
     def test_jev_native_adapter(self):
-        j=JevProvider();j.key='fake';answers={k:{'noul':.95 if k=='billing' else .01} for k in j.LABELS};answers['action']={'choice':'collect','confidence':.94}
+        with patch.dict(os.environ,{'JEV_PROVIDER':'typesafe'}): j=JevProvider()
+        j.key='fake';answers={k:{'noul':.95 if k=='billing' else .01} for k in j.LABELS};answers['action']={'choice':'collect','confidence':.94}
         with patch('provider.httpx.post') as post:
             post.return_value.json.return_value={'answers':answers};s=Service(jev=j);a,m=s.run(Request(text='Не прошел платеж'));self.assertEqual(m['backend'],'native_jev');self.assertEqual(a.intents,['billing']);self.assertEqual(a.confidence,.95);self.assertEqual(len(post.call_args.kwargs['json']['questions']),8)
     def test_dynamic_address(self):
@@ -50,7 +115,8 @@ class TestAI(unittest.TestCase):
             self.assertEqual(get.call_args.kwargs['headers'],{'Authorization':'Bearer abc'})
             get.return_value.json.return_value={'availability':'available','synthetic':False};self.assertIsNone(i.lookup('abc'))
     def test_jev_unverified_context(self):
-        j=JevProvider();j.key='fake';answers={k:{'noul':.95 if k=='billing' else .01} for k in j.LABELS};answers['action']={'choice':'collect','confidence':.94}
+        with patch.dict(os.environ,{'JEV_PROVIDER':'typesafe'}): j=JevProvider()
+        j.key='fake';answers={k:{'noul':.95 if k=='billing' else .01} for k in j.LABELS};answers['action']={'choice':'collect','confidence':.94}
         with patch('provider.httpx.post') as post:
             post.return_value.json.return_value={'answers':answers};j.decide(Request(text='Оплата',context={'identity_status':'unverified','verified_context':{'secret':'x'}}));self.assertNotIn('verified_context',json.loads(post.call_args.kwargs['json']['state'])['context'])
     def test_context_regressions(self):
@@ -63,5 +129,6 @@ class TestAI(unittest.TestCase):
     def test_auth(self):
         with patch.dict(os.environ,{'AI_TOKEN':'testtoken'}):
             self.assertEqual(self.client.post('/v1/analyze',json={'text':'алло'}).status_code,401);self.assertEqual(self.client.post('/v1/analyze',json={'text':'алло'},headers={'Authorization':'Bearer testtoken'}).status_code,200)
+            self.assertEqual(self.client.post('/v1/guide',json={'text':'нет интернета на телефоне'}).status_code,401);self.assertEqual(self.client.post('/v1/guide',json={'text':'нет интернета на телефоне'},headers={'Authorization':'Bearer testtoken'}).status_code,200)
     def test_bad_request(self):self.assertEqual(self.client.post('/v1/analyze',json={'text':'x','mode':'bad'}).status_code,422)
 if __name__=='__main__':unittest.main()

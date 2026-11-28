@@ -9,7 +9,7 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       JEV_PROVIDER: ${JEV_PROVIDER:-auto}
       OPENROUTER_JEV_MODEL: ${OPENROUTER_JEV_MODEL:-typesafe/jev-1.14}
-      JEV_TIMEOUT: ${JEV_TIMEOUT:-2.8}
+      JEV_TIMEOUT: ${JEV_TIMEOUT:-1.2}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
@@ -47,6 +47,9 @@ services:
       DEMO_IDENTITY_TOKEN: ${DEMO_IDENTITY_TOKEN:-}
       JEV_HIGH: ${JEV_HIGH:-0.90}
       JEV_LOW: ${JEV_LOW:-0.60}
+      # Fast demo: accept a confident JEV result without a second cloud LLM round.
+      # Set JEV_ACCEPT=0.90 to restore the original two-stage fallback.
+      JEV_ACCEPT: ${JEV_ACCEPT:-0.60}
     volumes:
       - integration-core-data:/data
     healthcheck:

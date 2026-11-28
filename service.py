@@ -14,6 +14,10 @@ RECOMMEND={'technical':'Проверить линию и характер сбо
 class Service:
     def __init__(self,provider=None,jev=None,internal=None):
         self.local=LocalDecisionModel();self.slots=SlotExtractor();self.knowledge=Knowledge();self.provider=provider if provider is not None else ChatProvider();self.examples=json.loads((DATA/'fewshot.json').read_text());self.jev=jev if jev is not None else JevProvider();self.internal=internal if internal is not None else InternalReader()
+    def guide(self,text,context=None):
+        # Read-only, local selection. Educational guides stay synthetic and are
+        # never treated as approved SkyNet policy or spoken without Core's allowlist.
+        return self.knowledge.guide(text,context)
     def local_analyze(self,r,scores):
         a=self.slots.analyze(r.text,r.context,r.mode,r.allowed_actions)
         # The explicit extraction branch is scored separately from statistical inference.

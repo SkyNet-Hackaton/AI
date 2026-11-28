@@ -92,9 +92,10 @@ class JevProvider:
             action=next(iter(actions));confidence=1.0 # Only one permitted option, not a model estimate.
         else:
             action=ans['action']['choice'];confidence=float(ans['action']['confidence'])
-            if self.name=='openrouter':
+            probabilities=ans['action'].get('probabilities')
+            if self.name=='openrouter' and isinstance(probabilities,dict) and action in probabilities:
                 # OpenRouter confidence measures concentration, not correctness.
                 # Use the chosen option probability, capped by reported confidence.
-                confidence=min(confidence,float(ans['action']['probabilities'][action]))
+                confidence=min(confidence,float(probabilities[action]))
         if any(not 0<=v<=1 for v in [*scores.values(),confidence]) or action not in actions:raise ValueError('Invalid Jev decision')
         return scores,action,confidence

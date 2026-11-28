@@ -1,6 +1,6 @@
 import os,secrets
 from fastapi import FastAPI, Header, HTTPException, Depends
-from models import Request, Analysis
+from models import Request, Analysis, GuideRequest, GuideResponse
 from service import Service
 
 def create_app(service=None):
@@ -12,6 +12,8 @@ def create_app(service=None):
     def health():return {'status':'ok','classifier':'local_tfidf_logistic','jev_configured':service.jev.configured,'jev_provider':service.jev.name,'jev_model':service.jev.model if service.jev.configured else None,'llm_configured':service.provider.configured,'llm_provider':service.provider.name,'llm_model':service.provider.model if service.provider.configured else None,'llm_verified':False,'knowledge_documents':len(service.knowledge.docs)}
     @app.post('/v1/analyze',response_model=Analysis,dependencies=[Depends(authorize)])
     def analyze(r:Request):return service.run(r)[0]
+    @app.post('/v1/guide',response_model=GuideResponse,dependencies=[Depends(authorize)])
+    def guide(r:GuideRequest):return {'guide':service.guide(r.text,r.context)}
     @app.post('/v1/inspect',dependencies=[Depends(authorize)])
     def inspect(r:Request):
         a,meta=service.run(r);return {'analysis':a.model_dump(),**meta}

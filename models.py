@@ -24,3 +24,17 @@ class Request(BaseModel):
     context:dict[str,Any]=Field(default_factory=dict)
     mode:Literal['jev','llm']='jev'
     allowed_actions:list[Action]=Field(default_factory=lambda:['clarify','collect','answer','handoff'],min_length=1,max_length=5)
+
+class GuideRequest(BaseModel):
+    text:str=Field(min_length=1,max_length=4000)
+    context:dict[str,Any]=Field(default_factory=dict)
+
+class Guide(BaseModel):
+    guide_id:str=Field(max_length=64)
+    title:str=Field(max_length=200)
+    intro:str=Field(default='',max_length=500)
+    steps:list[str]=Field(min_length=1,max_length=3)
+    synthetic:bool=True
+
+class GuideResponse(BaseModel):
+    guide:Guide|None=None
