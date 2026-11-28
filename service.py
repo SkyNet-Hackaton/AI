@@ -9,6 +9,7 @@ from negation import denied_intents
 import json
 FIELDS={'technical':{'symptom','devices','address','since','goal','urgency'},'billing':{'payment_status','goal','contract'},'connection':{'address','goal'},'equipment':{'goal'},'commercial':{'goal'},'operator':{'goal'},'other':{'goal'}}
 APPROVED={'payment_methods':'billing','connection_info':'connection'}
+CLARIFICATION_CODES={'clarify_scope','clarify_service','clarify_problem'}
 PAYMENTS={'зачислен','не зачислен','неизвестно'}
 RECOMMEND={'technical':'Проверить линию и характер сбоя.','billing':'Проверить конкретный платёж по учётным данным.','connection':'Проверить адрес и возможность подключения.','equipment':'Уточнить оборудование и условия по утверждённым материалам.','commercial':'Передать коммерческому специалисту.','operator':'Уточнить тему и передать специалисту.','other':'Уточнить цель обращения.'}
 class Service:
@@ -116,6 +117,7 @@ class Service:
         # Untrusted free-form LLM text is never forwarded as a suggested reply.
         # Core already owns actual spoken responses; retain safe local templates.
         if a.answer_id: a.suggested_reply=next(d['text'] for d in self.knowledge.docs if d['id']==a.answer_id)
+        elif decision_source=='llm' and a.action=='clarify' and a.suggested_reply in CLARIFICATION_CODES: pass
         elif not a.intents and not a.selected_category:a.suggested_reply='Уточните, пожалуйста, какой вопрос необходимо решить.'
         else:a.suggested_reply='Уточню необходимые сведения, чтобы передать вопрос специалисту.'
         return a,{'backend':backend,'decision_source':decision_source,'guard_reason':guard_reason,'cloud_decision':cloud_decision,'provider_error':error,'provider':(self.jev.name if r.mode=='jev' else self.provider.name),'model':(self.jev.model if r.mode=='jev' else self.provider.model),'intent_probabilities':scores,'confidence_kind':'provider_scores' if decision_source=='jev' else 'local_policy_heuristic' if decision_source=='local_policy' else 'heuristic_or_uncalibrated','retrieved':docs,'recommendations':[{'category':c,'text':RECOMMEND[c],'source_ids':[d['id'] for d in docs if d['category']==c and d.get('approved')]} for c in a.intents],'summary':'; '.join(f'{f.category}.{f.key}: {f.value}' for f in a.facts),'dynamic_address_check':dynamic,'verified_context':r.context.get('verified_context') if r.context.get('identity_status')=='verified' else None}

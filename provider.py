@@ -36,9 +36,25 @@ class ChatProvider:
             'Используй только предоставленные источники; синтетические материалы не являются фактами SkyNet. '
             'Не классифицируй явно отвергнутые клиентом потребности; отказ от смены тарифа не равен запросу подключения. Не путай отрицание платежа или неисправности с отказом от обращения. '
             'При недостатке данных предложи уточнение или специалиста. Соблюдай утвержденные правила и allowed_actions. '
-            'suggested_reply — предложение для проверки, не команда; answer_id только утвержденный готовый ответ. '
+            'При неоднозначном или постороннем сообщении выбери action=clarify. Для suggested_reply верни ровно один код: '
+            'clarify_scope — тема вне услуг SkyNet; clarify_service — непонятно, какая услуга; '
+            'clarify_problem — услуга понятна, но неясно, что случилось. Без текста вокруг кода. '
+            'Для остальных действий suggested_reply=null; answer_id только утвержденный готовый ответ. '
             'confidence и action_confidence — некалиброванные оценки; не завышай. Схема: '+json.dumps(Analysis.model_json_schema(),ensure_ascii=False))
-        r=httpx.post(self.url+'/chat/completions',headers=headers,json={'model':self.model,'messages':[{'role':'system','content':instructions},{'role':'user','content':json.dumps(payload,ensure_ascii=False)}],'temperature':0,'max_tokens':700,'response_format':{'type':'json_object'}},timeout=httpx.Timeout(self.timeout),trust_env=False)
+        request_body = {
+            'model': self.model,
+            'messages': [
+                {'role': 'system', 'content': instructions},
+                {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)},
+            ],
+            'temperature': 0,
+            'max_tokens': 700,
+            'response_format': {'type': 'json_object'},
+        }
+        if self.name == 'openrouter' and self.model == 'z-ai/glm-5.3-flash':
+            request_body['reasoning'] = {'effort': 'low'}
+        r = httpx.post(self.url + '/chat/completions', headers=headers,
+                       json=request_body, timeout=httpx.Timeout(self.timeout), trust_env=False)
         r.raise_for_status(); return Analysis.model_validate_json(r.json()['choices'][0]['message']['content'])
 
 class JevProvider:
