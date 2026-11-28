@@ -1,0 +1,11 @@
+FAIL C01 Поступил, вижу в кабинете [] {}
+FAIL C02 Не помню [] {}
+PASS C03 На телевизоре и компьютере ['technical'] {'technical.devices': 'компьютер, телевизор'}
+PASS C04 С оплаты ['billing'] {}
+PASS C05 Нет, дом 24Б ['connection'] {'connection.address': 'улица Учебная, дом 24Б'}
+FAIL C06 Не хочу покупать роутер, мне нужно пополнить счёт ['equipment'] {}
+FAIL C07 Тариф у меня прежний, а связь пропала ['technical', 'connection'] {'technical.symptom': 'нет доступа в интернет'}
+FAIL C08 Не хочу оператора, скажите как оплатить ['billing', 'operator'] {}
+FAIL C09 Мне бы интернет на дачу, а дома скорость падает ['technical'] {}
+PASS C10 Скорость падает на всех устройствах ['technical'] {'technical.devices': 'все устройства'}
+4/10 contextual challenge cases (local; not production accuracy)

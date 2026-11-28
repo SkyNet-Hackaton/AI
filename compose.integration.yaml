@@ -1,0 +1,58 @@
+# Run from AI repository; Core v0.4 must exist in ../skynet-core-v02 or CORE_CONTEXT.
+services:
+  ai:
+    build: .
+    ports:
+      - "127.0.0.1:${AI_PORT:-8001}:8001"
+    environment:
+      AI_TOKEN: ${AI_TOKEN:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      JEV_PROVIDER: ${JEV_PROVIDER:-auto}
+      OPENROUTER_JEV_MODEL: ${OPENROUTER_JEV_MODEL:-typesafe/jev-1.14}
+      JEV_TIMEOUT: ${JEV_TIMEOUT:-2.8}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-3.0}
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      JEV_MODEL: ${JEV_MODEL:-jev-latest}
+      JEV_URL: ${JEV_URL:-https://api.typesafe.ai/v1/systemone}
+      CORE_BASE_URL: http://core:8000
+      CORE_TOKEN_AI: ${CORE_TOKEN_AI:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health',timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  core:
+    build: ${CORE_CONTEXT:-../skynet-core-v02}
+    depends_on:
+      ai:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CORE_PORT:-8000}:8000"
+    environment:
+      CORE_DB: /data/core.sqlite3
+      AI_URL: http://ai:8001/v1/analyze
+      AI_HEALTH_URL: http://ai:8001/health
+      AI_TOKEN: ${AI_TOKEN:-}
+      CORE_AUTH_ENABLED: ${CORE_AUTH_ENABLED:-0}
+      CORE_TOKEN_VOICE: ${CORE_TOKEN_VOICE:-}
+      CORE_TOKEN_EMPLOYEE: ${CORE_TOKEN_EMPLOYEE:-}
+      CORE_TOKEN_SUPERVISOR: ${CORE_TOKEN_SUPERVISOR:-}
+      CORE_TOKEN_AI: ${CORE_TOKEN_AI:-}
+      CORE_CORS_ORIGINS: ${CORE_CORS_ORIGINS:-http://127.0.0.1:3000,http://localhost:3000}
+      DEMO_IDENTITY_TOKEN: ${DEMO_IDENTITY_TOKEN:-}
+      JEV_HIGH: ${JEV_HIGH:-0.90}
+      JEV_LOW: ${JEV_LOW:-0.60}
+    volumes:
+      - integration-core-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+volumes:
+  integration-core-data:

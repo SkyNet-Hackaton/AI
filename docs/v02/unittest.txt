@@ -1,0 +1,39 @@
+test_actual_http_payload (test_ai.TestAI.test_actual_http_payload) ... ok
+test_address_correction (test_ai.TestAI.test_address_correction) ... ok
+test_allowed (test_ai.TestAI.test_allowed) ... ok
+test_auth (test_ai.TestAI.test_auth) ... ok
+test_bad_request (test_ai.TestAI.test_bad_request) ... ok
+test_context_regressions (test_ai.TestAI.test_context_regressions) ... ok
+test_dynamic_address (test_ai.TestAI.test_dynamic_address) ... ok
+test_faq (test_ai.TestAI.test_faq) ... ok
+test_jev_native_adapter (test_ai.TestAI.test_jev_native_adapter) ... ok
+test_jev_unverified_context (test_ai.TestAI.test_jev_unverified_context) ... ok
+test_llm_validation_and_fewshot (test_ai.TestAI.test_llm_validation_and_fewshot) ... ok
+test_multi (test_ai.TestAI.test_multi) ... ok
+test_no_priority_guess (test_ai.TestAI.test_no_priority_guess) ... ok
+test_non_approved (test_ai.TestAI.test_non_approved) ... ok
+test_payment (test_ai.TestAI.test_payment) ... ok
+test_priority (test_ai.TestAI.test_priority) ... ok
+test_provider_failure (test_ai.TestAI.test_provider_failure) ... LLM fallback: timeout
+ok
+test_rag (test_ai.TestAI.test_rag) ... ok
+test_two_needs (test_ai.TestAI.test_two_needs) ... ok
+test_unknown (test_ai.TestAI.test_unknown) ... ok
+test_verified (test_ai.TestAI.test_verified) ... ok
+test_chat_wire_contract (test_openrouter.OpenRouterTests.test_chat_wire_contract) ... ok
+test_decisions_wire_contract (test_openrouter.OpenRouterTests.test_decisions_wire_contract) ... ok
+test_disagreement_lowers_confidence (test_openrouter.OpenRouterTests.test_disagreement_lowers_confidence) ... ok
+test_invalid_response_falls_back (test_openrouter.OpenRouterTests.test_invalid_response_falls_back) ... Jev fallback: KeyError
+ok
+test_legacy_direct_mode (test_openrouter.OpenRouterTests.test_legacy_direct_mode) ... ok
+test_local_override (test_openrouter.OpenRouterTests.test_local_override) ... ok
+test_no_shared_key_leak_to_local_llm (test_openrouter.OpenRouterTests.test_no_shared_key_leak_to_local_llm) ... ok
+test_only_one_action_omits_choice (test_openrouter.OpenRouterTests.test_only_one_action_omits_choice) ... ok
+test_shared_key_and_defaults (test_openrouter.OpenRouterTests.test_shared_key_and_defaults) ... ok
+test_timeout_visible_without_secret (test_openrouter.OpenRouterTests.test_timeout_visible_without_secret) ... Jev fallback: timeout
+ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 1.025s
+
+OK

@@ -1,0 +1,12 @@
+[
+ {"id":"C01","text":"Поступил, вижу в кабинете","context":{"state":"collect","active_category":"billing","pending_field":"payment_status"},"expected_intents":["billing"],"facts":{"billing.payment_status":"зачислен"}},
+ {"id":"C02","text":"Не помню","context":{"state":"collect","active_category":"billing","pending_field":"payment_status"},"expected_intents":["billing"],"facts":{"billing.payment_status":"неизвестно"}},
+ {"id":"C03","text":"На телевизоре и компьютере","context":{"state":"collect","active_category":"technical","pending_field":"devices"},"expected_intents":["technical"],"facts":{"technical.devices":"компьютер, телевизор"}},
+ {"id":"C04","text":"С оплаты","context":{"state":"choose_priority","issues":{"technical":{},"billing":{}}},"expected_intents":["billing"],"selected_category":"billing"},
+ {"id":"C05","text":"Нет, дом 24Б","context":{"state":"confirm","active_category":"connection","issues":{"connection":{"facts":{"address":{"value":"улица Учебная, дом 24"}}}}},"expected_intents":["connection"],"facts":{"connection.address":"улица Учебная, дом 24Б"}},
+ {"id":"C06","text":"Не хочу покупать роутер, мне нужно пополнить счёт","context":{},"expected_intents":["billing"]},
+ {"id":"C07","text":"Тариф у меня прежний, а связь пропала","context":{},"expected_intents":["technical"]},
+ {"id":"C08","text":"Не хочу оператора, скажите как оплатить","context":{},"expected_intents":["billing"]},
+ {"id":"C09","text":"Мне бы интернет на дачу, а дома скорость падает","context":{},"expected_intents":["connection","technical"]},
+ {"id":"C10","text":"Скорость падает на всех устройствах","context":{"state":"collect","active_category":"technical","pending_field":"devices"},"expected_intents":["technical"],"facts":{"technical.devices":"все устройства"}}
+]

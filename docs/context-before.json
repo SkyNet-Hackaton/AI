@@ -1,0 +1,333 @@
+[
+  {
+    "id": "C01",
+    "pass": false,
+    "expected": {
+      "id": "C01",
+      "text": "Поступил, вижу в кабинете",
+      "context": {
+        "state": "collect",
+        "active_category": "billing",
+        "pending_field": "payment_status"
+      },
+      "expected_intents": [
+        "billing"
+      ],
+      "facts": {
+        "billing.payment_status": "зачислен"
+      }
+    },
+    "analysis": {
+      "intents": [],
+      "confidence": 0.35,
+      "action_confidence": 0.35,
+      "action": "clarify",
+      "selected_category": null,
+      "facts": [],
+      "answer_id": null,
+      "suggested_reply": "Уточните, пожалуйста, какой вопрос необходимо решить.",
+      "source_ids": []
+    }
+  },
+  {
+    "id": "C02",
+    "pass": false,
+    "expected": {
+      "id": "C02",
+      "text": "Не помню",
+      "context": {
+        "state": "collect",
+        "active_category": "billing",
+        "pending_field": "payment_status"
+      },
+      "expected_intents": [
+        "billing"
+      ],
+      "facts": {
+        "billing.payment_status": "неизвестно"
+      }
+    },
+    "analysis": {
+      "intents": [],
+      "confidence": 0.35,
+      "action_confidence": 0.35,
+      "action": "clarify",
+      "selected_category": null,
+      "facts": [],
+      "answer_id": null,
+      "suggested_reply": "Уточните, пожалуйста, какой вопрос необходимо решить.",
+      "source_ids": []
+    }
+  },
+  {
+    "id": "C03",
+    "pass": true,
+    "expected": {
+      "id": "C03",
+      "text": "На телевизоре и компьютере",
+      "context": {
+        "state": "collect",
+        "active_category": "technical",
+        "pending_field": "devices"
+      },
+      "expected_intents": [
+        "technical"
+      ],
+      "facts": {
+        "technical.devices": "компьютер, телевизор"
+      }
+    },
+    "analysis": {
+      "intents": [
+        "technical"
+      ],
+      "confidence": 0.92,
+      "action_confidence": 0.92,
+      "action": "collect",
+      "selected_category": null,
+      "facts": [
+        {
+          "category": "technical",
+          "key": "devices",
+          "value": "компьютер, телевизор",
+          "evidence": "На телевизоре и компьютере"
+        }
+      ],
+      "answer_id": null,
+      "suggested_reply": "Уточню необходимые сведения, чтобы передать вопрос специалисту.",
+      "source_ids": []
+    }
+  },
+  {
+    "id": "C04",
+    "pass": true,
+    "expected": {
+      "id": "C04",
+      "text": "С оплаты",
+      "context": {
+        "state": "choose_priority",
+        "issues": {
+          "technical": {},
+          "billing": {}
+        }
+      },
+      "expected_intents": [
+        "billing"
+      ],
+      "selected_category": "billing"
+    },
+    "analysis": {
+      "intents": [
+        "billing"
+      ],
+      "confidence": 0.92,
+      "action_confidence": 0.92,
+      "action": "collect",
+      "selected_category": "billing",
+      "facts": [],
+      "answer_id": null,
+      "suggested_reply": "Уточню необходимые сведения, чтобы передать вопрос специалисту.",
+      "source_ids": [
+        "payment_methods"
+      ]
+    }
+  },
+  {
+    "id": "C05",
+    "pass": true,
+    "expected": {
+      "id": "C05",
+      "text": "Нет, дом 24Б",
+      "context": {
+        "state": "confirm",
+        "active_category": "connection",
+        "issues": {
+          "connection": {
+            "facts": {
+              "address": {
+                "value": "улица Учебная, дом 24"
+              }
+            }
+          }
+        }
+      },
+      "expected_intents": [
+        "connection"
+      ],
+      "facts": {
+        "connection.address": "улица Учебная, дом 24Б"
+      }
+    },
+    "analysis": {
+      "intents": [
+        "connection"
+      ],
+      "confidence": 0.92,
+      "action_confidence": 0.92,
+      "action": "collect",
+      "selected_category": null,
+      "facts": [
+        {
+          "category": "connection",
+          "key": "address",
+          "value": "улица Учебная, дом 24Б",
+          "evidence": "Нет, дом 24Б"
+        }
+      ],
+      "answer_id": null,
+      "suggested_reply": "Уточню необходимые сведения, чтобы передать вопрос специалисту.",
+      "source_ids": []
+    }
+  },
+  {
+    "id": "C06",
+    "pass": false,
+    "expected": {
+      "id": "C06",
+      "text": "Не хочу покупать роутер, мне нужно пополнить счёт",
+      "context": {},
+      "expected_intents": [
+        "billing"
+      ]
+    },
+    "analysis": {
+      "intents": [
+        "equipment"
+      ],
+      "confidence": 0.92,
+      "action_confidence": 0.92,
+      "action": "collect",
+      "selected_category": null,
+      "facts": [],
+      "answer_id": null,
+      "suggested_reply": "Уточню необходимые сведения, чтобы передать вопрос специалисту.",
+      "source_ids": []
+    }
+  },
+  {
+    "id": "C07",
+    "pass": false,
+    "expected": {
+      "id": "C07",
+      "text": "Тариф у меня прежний, а связь пропала",
+      "context": {},
+      "expected_intents": [
+        "technical"
+      ]
+    },
+    "analysis": {
+      "intents": [
+        "technical",
+        "connection"
+      ],
+      "confidence": 0.92,
+      "action_confidence": 0.92,
+      "action": "collect",
+      "selected_category": null,
+      "facts": [
+        {
+          "category": "technical",
+          "key": "symptom",
+          "value": "нет доступа в интернет",
+          "evidence": "Тариф у меня прежний, а связь пропала"
+        }
+      ],
+      "answer_id": null,
+      "suggested_reply": "Уточню необходимые сведения, чтобы передать вопрос специалисту.",
+      "source_ids": []
+    }
+  },
+  {
+    "id": "C08",
+    "pass": false,
+    "expected": {
+      "id": "C08",
+      "text": "Не хочу оператора, скажите как оплатить",
+      "context": {},
+      "expected_intents": [
+        "billing"
+      ]
+    },
+    "analysis": {
+      "intents": [
+        "billing",
+        "operator"
+      ],
+      "confidence": 0.92,
+      "action_confidence": 0.92,
+      "action": "answer",
+      "selected_category": null,
+      "facts": [],
+      "answer_id": "payment_methods",
+      "suggested_reply": "Способы оплаты описаны на официальном сайте SkyNet в разделе «Способы оплаты». Если вам нужно проверить конкретный платёж, я передам вопрос специалисту.",
+      "source_ids": [
+        "payment_methods"
+      ]
+    }
+  },
+  {
+    "id": "C09",
+    "pass": false,
+    "expected": {
+      "id": "C09",
+      "text": "Мне бы интернет на дачу, а дома скорость падает",
+      "context": {},
+      "expected_intents": [
+        "connection",
+        "technical"
+      ]
+    },
+    "analysis": {
+      "intents": [
+        "technical"
+      ],
+      "confidence": 0.78165918096051,
+      "action_confidence": 0.78165918096051,
+      "action": "collect",
+      "selected_category": null,
+      "facts": [],
+      "answer_id": null,
+      "suggested_reply": "Уточню необходимые сведения, чтобы передать вопрос специалисту.",
+      "source_ids": []
+    }
+  },
+  {
+    "id": "C10",
+    "pass": true,
+    "expected": {
+      "id": "C10",
+      "text": "Скорость падает на всех устройствах",
+      "context": {
+        "state": "collect",
+        "active_category": "technical",
+        "pending_field": "devices"
+      },
+      "expected_intents": [
+        "technical"
+      ],
+      "facts": {
+        "technical.devices": "все устройства"
+      }
+    },
+    "analysis": {
+      "intents": [
+        "technical"
+      ],
+      "confidence": 0.92,
+      "action_confidence": 0.92,
+      "action": "collect",
+      "selected_category": null,
+      "facts": [
+        {
+          "category": "technical",
+          "key": "devices",
+          "value": "все устройства",
+          "evidence": "Скорость падает на всех устройствах"
+        }
+      ],
+      "answer_id": null,
+      "suggested_reply": "Уточню необходимые сведения, чтобы передать вопрос специалисту.",
+      "source_ids": []
+    }
+  }
+]

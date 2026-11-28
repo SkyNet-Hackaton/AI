@@ -1,0 +1,27 @@
+test_actual_http_payload (test_ai.TestAI.test_actual_http_payload) ... ok
+test_address_correction (test_ai.TestAI.test_address_correction) ... ok
+test_allowed (test_ai.TestAI.test_allowed) ... ok
+test_auth (test_ai.TestAI.test_auth) ... ok
+test_bad_request (test_ai.TestAI.test_bad_request) ... ok
+test_context_regressions (test_ai.TestAI.test_context_regressions) ... ok
+test_dynamic_address (test_ai.TestAI.test_dynamic_address) ... ok
+test_faq (test_ai.TestAI.test_faq) ... ok
+test_jev_native_adapter (test_ai.TestAI.test_jev_native_adapter) ... ok
+test_jev_unverified_context (test_ai.TestAI.test_jev_unverified_context) ... ok
+test_llm_validation_and_fewshot (test_ai.TestAI.test_llm_validation_and_fewshot) ... ok
+test_multi (test_ai.TestAI.test_multi) ... ok
+test_no_priority_guess (test_ai.TestAI.test_no_priority_guess) ... ok
+test_non_approved (test_ai.TestAI.test_non_approved) ... ok
+test_payment (test_ai.TestAI.test_payment) ... ok
+test_priority (test_ai.TestAI.test_priority) ... ok
+test_provider_failure (test_ai.TestAI.test_provider_failure) ... LLM fallback: TimeoutError
+ok
+test_rag (test_ai.TestAI.test_rag) ... ok
+test_two_needs (test_ai.TestAI.test_two_needs) ... ok
+test_unknown (test_ai.TestAI.test_unknown) ... ok
+test_verified (test_ai.TestAI.test_verified) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.535s
+
+OK

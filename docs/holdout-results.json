@@ -1,0 +1,298 @@
+{
+  "mode": "local_decision",
+  "total": 24,
+  "exact_match": 24,
+  "precision": 1.0,
+  "recall": 1.0,
+  "micro_f1": 1.0,
+  "results": [
+    {
+      "text": "На ноутбуке исчез доступ к интернету",
+      "expected": [
+        "technical"
+      ],
+      "predicted": [
+        "technical"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 4.14
+    },
+    {
+      "text": "Интернет не работает на обоих устройствах",
+      "expected": [
+        "technical"
+      ],
+      "predicted": [
+        "technical"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.33
+    },
+    {
+      "text": "Со вчера связь обрывается",
+      "expected": [
+        "technical"
+      ],
+      "predicted": [
+        "technical"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.51
+    },
+    {
+      "text": "Деньги так и не дошли до лицевого счета",
+      "expected": [
+        "billing"
+      ],
+      "predicted": [
+        "billing"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.65
+    },
+    {
+      "text": "Не отображается вчерашний платеж",
+      "expected": [
+        "billing"
+      ],
+      "predicted": [
+        "billing"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.17
+    },
+    {
+      "text": "Подскажите как пополнить баланс",
+      "expected": [
+        "billing"
+      ],
+      "predicted": [
+        "billing"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.64
+    },
+    {
+      "text": "Нужно подключить интернет по другому адресу",
+      "expected": [
+        "connection"
+      ],
+      "predicted": [
+        "connection"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.66
+    },
+    {
+      "text": "В новом доме хочу провести сеть",
+      "expected": [
+        "connection"
+      ],
+      "predicted": [
+        "connection"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 1.54
+    },
+    {
+      "text": "Какая цена аренды роутера",
+      "expected": [
+        "equipment"
+      ],
+      "predicted": [
+        "equipment"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.25
+    },
+    {
+      "text": "Интересует стоимость приставки",
+      "expected": [
+        "equipment"
+      ],
+      "predicted": [
+        "equipment"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 1.62
+    },
+    {
+      "text": "Хотим направить вам коммерческое письмо",
+      "expected": [
+        "commercial"
+      ],
+      "predicted": [
+        "commercial"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 1.6
+    },
+    {
+      "text": "Дайте пообщаться с оператором",
+      "expected": [
+        "operator"
+      ],
+      "predicted": [
+        "operator"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.17
+    },
+    {
+      "text": "Нужен живой сотрудник",
+      "expected": [
+        "operator"
+      ],
+      "predicted": [
+        "operator"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.18
+    },
+    {
+      "text": "Оплатил, но интернет не работает",
+      "expected": [
+        "billing",
+        "technical"
+      ],
+      "predicted": [
+        "billing",
+        "technical"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 1.62
+    },
+    {
+      "text": "Хочу подключить интернет отцу, а у меня пропадает связь",
+      "expected": [
+        "connection",
+        "technical"
+      ],
+      "predicted": [
+        "connection",
+        "technical"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.21
+    },
+    {
+      "text": "Эээ...",
+      "expected": [],
+      "predicted": [],
+      "pass": true,
+      "confidence": 0.35,
+      "ms": 1.54
+    },
+    {
+      "text": "Хм, не знаю",
+      "expected": [],
+      "predicted": [],
+      "pass": true,
+      "confidence": 0.35,
+      "ms": 2.3
+    },
+    {
+      "text": "Платеж не прошел, еще хочу купить роутер",
+      "expected": [
+        "billing",
+        "equipment"
+      ],
+      "predicted": [
+        "billing",
+        "equipment"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 3.36
+    },
+    {
+      "text": "Сколько стоит подключение нового интернета и роутер",
+      "expected": [
+        "connection",
+        "equipment"
+      ],
+      "predicted": [
+        "connection",
+        "equipment"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.77
+    },
+    {
+      "text": "Хотел бы предложить партнерство",
+      "expected": [
+        "commercial"
+      ],
+      "predicted": [
+        "commercial"
+      ],
+      "pass": true,
+      "confidence": 0.89,
+      "ms": 3.1
+    },
+    {
+      "text": "Медленно открываются веб страницы",
+      "expected": [
+        "technical"
+      ],
+      "predicted": [
+        "technical"
+      ],
+      "pass": true,
+      "confidence": 0.89,
+      "ms": 2.82
+    },
+    {
+      "text": "Почему образовалась задолженность",
+      "expected": [
+        "billing"
+      ],
+      "predicted": [
+        "billing"
+      ],
+      "pass": true,
+      "confidence": 0.92,
+      "ms": 2.59
+    },
+    {
+      "text": "Когда может приехать монтажник",
+      "expected": [
+        "connection"
+      ],
+      "predicted": [
+        "connection"
+      ],
+      "pass": true,
+      "confidence": 0.8321587066261182,
+      "ms": 20.97
+    },
+    {
+      "text": "Хочу возвратить арендованную технику",
+      "expected": [
+        "equipment"
+      ],
+      "predicted": [
+        "equipment"
+      ],
+      "pass": true,
+      "confidence": 0.7522351488192528,
+      "ms": 1.77
+    }
+  ]
+}

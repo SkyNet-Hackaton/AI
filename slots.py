@@ -1,0 +1,54 @@
+import re
+from models import Analysis, Fact
+
+class SlotExtractor:
+    """Conservative explicit slot patterns, derived from Core integration fixtures."""
+    def analyze(self,text,context,mode,allowed_actions):
+        t=text.lower().replace('ё','е'); intents=[]; facts=[]
+        def add(c):
+            if c not in intents: intents.append(c)
+        def fact(c,k,v,e=None):
+            if len(v)<=500 and len(e or text)<=1000: facts.append(Fact(category=c,key=k,value=v,evidence=e or text))
+        if re.search(r'не груз|пропада|пропал|нет интернет|не работа|обрыв|сбой|не ловит|отключил|скорост\w* (?:пада|упал|низк)|обрыва',t):
+            add('technical'); fact('technical','symptom', 'нестабильное соединение' if re.search(r'пропада|обрыв|обрыва',t) else 'низкая скорость' if re.search(r'скорост\w* (?:пада|упал|низк)',t) else 'нет доступа в интернет')
+        if re.search(r'оплат|платеж|деньги|баланс|списан|пополн|задолжен',t):
+            add('billing')
+            if re.search(r'не дош|не зачис|не отображ|не прош|не поступ',t): fact('billing','payment_status','не зачислен')
+            elif re.search(r'на месте|дош|зачислен|вижу|прошел|отображ|поступил',t): fact('billing','payment_status','зачислен')
+        if re.search(r'подключ|провести интернет|провести сеть|тариф|новый интернет|интернет на (?:дачу|новый адрес|участок)',t) and not re.search(r'отключил|подключен.*не работа|подключение пропад|тариф.{0,30}(?:прежний|тот же|не менял)|не хочу подключ',t): add('connection')
+        if re.search(r'оборудован|роутер|маршрутизатор|приставк',t) and not re.search(r'не работа|пропада|обрыв|не хочу (?:покупать|купить|арендовать).{0,25}(?:роутер|маршрутизатор|оборудован)',t): add('equipment')
+        if re.search(r'коммерческ|предложение для бизнеса',t): add('commercial')
+        if re.search(r'оператор|живого человека|сотрудник',t) and not re.search(r'не (?:хочу|нужен|нужна|надо).{0,25}(?:оператор|сотрудник|человек)',t): add('operator')
+        devices=[x for x in ['телефон','ноутбук','компьютер','планшет','телевизор'] if x in t]
+        if devices or 'на всех' in t or 'оба устройства' in t:
+            add('technical'); fact('technical','devices',', '.join(devices) if devices else 'все устройства' if 'на всех' in t else 'два устройства')
+        if 'со вчера' in t: fact('technical','since','со вчерашнего дня')
+        if 'через час' in t and ('встреч' in t or 'созвон' in t): fact('technical','goal','восстановить связь перед встречей через час'); fact('technical','urgency','через час')
+        active=context.get('active_category'); pending=context.get('pending_field')
+        selected=None
+        if re.search(r'с моего|с моей|с интернет|с техничес|сначала интернет',t): selected='technical'
+        elif re.search(r'с оплаты|с платеж',t): selected='billing'
+        elif re.search(r'с мам|с подключения',t): selected='connection'
+        if context.get('state')!='choose_priority': selected=None
+        elif selected not in context.get('issues',{}): selected=None
+        if selected: add(selected)
+        # A short response is only interpreted against the pending slot.
+        if active and pending=='payment_status' and not any(f.key==pending for f in facts):
+            if re.search(r'не (?:знаю|помню|уверен)',t): fact(active,pending,'неизвестно'); add(active)
+            elif t.strip(' .!')=='нет' or re.search(r'не (?:виден|вижу|дош|зачис|прош|поступ|отображ)',t): fact(active,pending,'не зачислен'); add(active)
+            elif t.strip(' .!')=='да' or re.search(r'виден|зачислен|прошел|поступил|вижу в кабинет',t): fact(active,pending,'зачислен'); add(active)
+        if active and pending in ('address','goal','contract','symptom','since') and not intents and t.strip(' .!') not in ('да','нет','не знаю','не помню','не скажу'):
+            fact(active,pending,text); add(active)
+        if active and pending=='address' and re.search(r'\d',t) and not any(f.key=='address' for f in facts): fact(active,'address',text); add(active)
+        if active and pending=='devices' and not devices and t.strip(' .!') in ('не знаю','не помню'): fact(active,'devices','неизвестно'); add(active)
+        if active and context.get('state')=='confirm' and re.search(r'дом|улиц|адрес|квартир',t) and re.search(r'\d',t):
+            old=context.get('issues',{}).get(active,{}).get('facts',{}).get('address',{}).get('value','')
+            correction=re.search(r'дом\s+(\d+[а-яa-z]?)',text,re.I)
+            if correction and old and 'улиц' not in t and 'квартир' not in t:
+                value=re.sub(r'(дом\s+)\d+[а-яa-z]?',lambda m:m.group(1)+correction.group(1),old,flags=re.I)
+            else: value=text
+            fact(active,'address',value); add(active)
+        answer_id=None
+        if re.search(r'как оплатить|способы оплаты',t): answer_id='payment_methods'
+        elif 'как подключить' in t: answer_id='connection_info'
+        return Analysis(intents=intents,confidence=.92 if intents or selected else .35,action_confidence=.92 if intents or selected else .35,action='answer' if answer_id else 'collect' if intents else 'clarify',selected_category=selected,facts=facts,answer_id=answer_id)

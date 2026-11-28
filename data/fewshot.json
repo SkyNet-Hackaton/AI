@@ -1,0 +1,8 @@
+[
+ {"text":"Вчера переводил деньги, но платеж не появился","context":{},"output":{"intents":["billing"],"action":"collect","facts":[{"category":"billing","key":"payment_status","value":"не зачислен","evidence":"платеж не появился"}]}},
+ {"text":"Хочу интернет в новой квартире, а старый постоянно обрывается","context":{},"output":{"intents":["connection","technical"],"action":"collect","facts":[{"category":"technical","key":"symptom","value":"нестабильное соединение","evidence":"старый постоянно обрывается"}]}},
+ {"text":"На планшете и телевизоре","context":{"active_category":"technical","pending_field":"devices"},"output":{"intents":["technical"],"action":"collect","facts":[{"category":"technical","key":"devices","value":"планшет, телевизор","evidence":"На планшете и телевизоре"}]}},
+ {"text":"Не знаю","context":{"active_category":"billing","pending_field":"payment_status"},"output":{"intents":["billing"],"action":"collect","facts":[{"category":"billing","key":"payment_status","value":"неизвестно","evidence":"Не знаю"}]}},
+ {"text":"Сначала восстановите связь в моей квартире","context":{"state":"choose_priority","issues":{"technical":{},"connection":{}}},"output":{"intents":["technical"],"selected_category":"technical","action":"collect","facts":[]}},
+ {"text":"Можно ли получить компенсацию за вчера?","context":{},"output":{"intents":["billing"],"action":"collect","facts":[{"category":"billing","key":"goal","value":"уточнить возможность компенсации","evidence":"получить компенсацию"}],"suggested_reply":"Уточню детали и передам вопрос специалисту. Не могу обещать компенсацию."}}
+]
