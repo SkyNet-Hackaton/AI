@@ -163,3 +163,10 @@ cd ~/skynet-core-v02
 - Нативный Jev: https://docs.typesafe.ai/ (официальная документация; прямой доступ к ней в среде проверки не подтвердился), описание typed API: https://typesafe-ai.com/ (независимый ресурс); интеграция реализована по опубликованному описанию API, требуется live-проверка.
 - Локальный вариант: scikit-learn TF-IDF + логистическая регрессия (лёгкий, CPU, требует данных, не эквивалентен модели Jev). Возможное развитие — мультиязычный BERT/encoder с multi-label head и калибровкой; это исследовательская альтернатива, здесь не реализована.
 - Генерация: OpenAI-compatible API, локальная альтернатива llama.cpp: https://github.com/ggml-org/llama.cpp/tree/master/tools/server ; смена URL/ID модели без переписывания Core.
+
+### v0.4.0 candidate — Jev criteria and cloud quality benchmark
+
+- More explicit independent-intent criteria and context/action descriptions for Jev. No changes to the Decision Guard or Core thresholds.
+- Four non-approved case guidance documents (from the hackathon brief), three additional synthetic few-shot examples. Only the existing two FAQ IDs remain approved for spoken answers; no new verified tariff data or live integrations.
+- `python evaluate_cloud.py --mode jev` and `--mode llm`: 12 synthetic evaluation utterances, disjoint from training/few-shot text; reports raw intent and action exact matches, final exact matches, errors, guard usage, and latency. Raw denominator is successful cloud responses, final denominator is all cases. Each invocation makes 12 provider calls when configured. The evaluation action label for explicit operator requests is `handoff`; Core also handles operator requests directly, so action scores are diagnostic, not equivalent to acceptance outcomes.
+- Local regression: 42 unit tests; original holdout 24/24; contextual 10/10; Core acceptance 16/16 using an in-process adapter with providers disabled. New 12-case set, local baseline: 9/12 exact intent matches (B01, B09, B12 fail); 9/12 action matches. This exposes generalization gaps and is not a production accuracy estimate. Real v0.4 cloud results remain unverified.

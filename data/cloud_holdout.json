@@ -1,0 +1,14 @@
+[
+ {"id":"B01","text":"Перевод сделал в пятницу, на счёте его нет","expected":["billing"],"action":"collect"},
+ {"id":"B02","text":"Связь то есть, то исчезает на компьютере","expected":["technical"],"action":"collect"},
+ {"id":"B03","text":"Хотим провести интернет бабушке в новую квартиру","expected":["connection"],"action":"collect"},
+ {"id":"B04","text":"Хочу вернуть приставку, которую брал в аренду","expected":["equipment"],"action":"collect"},
+ {"id":"B05","text":"У нашей фирмы есть коммерческое предложение для вас","expected":["commercial"],"action":"collect"},
+ {"id":"B06","text":"Соедините меня с живым сотрудником","expected":["operator"],"action":"handoff"},
+ {"id":"B07","text":"Не вижу платёж и ещё хочу купить маршрутизатор","expected":["billing","equipment"],"action":"collect"},
+ {"id":"B08","text":"Нужно провести интернет сестре, а у меня дома связь пропадает","expected":["technical","connection"],"action":"collect"},
+ {"id":"B09","text":"Да, теперь вижу","context":{"state":"collect","active_category":"billing","pending_field":"payment_status"},"expected":["billing"],"action":"collect"},
+ {"id":"B10","text":"На телевизоре тоже","context":{"state":"collect","active_category":"technical","pending_field":"devices"},"expected":["technical"],"action":"collect"},
+ {"id":"B11","text":"Эм...","expected":[],"action":"clarify"},
+ {"id":"B12","text":"Тариф менять не хочу, ноутбук не грузит страницы","expected":["technical"],"action":"collect"}
+]
