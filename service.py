@@ -5,6 +5,7 @@ from classifier import LocalDecisionModel, DATA
 from retrieval import Knowledge
 from provider import ChatProvider, JevProvider, provider_error
 from internal import InternalReader
+from negation import denied_intents
 import json
 FIELDS={'technical':{'symptom','devices','address','since','goal','urgency'},'billing':{'payment_status','goal','contract'},'connection':{'address','goal'},'equipment':{'goal'},'commercial':{'goal'},'operator':{'goal'},'other':{'goal'}}
 APPROVED={'payment_methods':'billing','connection_info':'connection'}
@@ -19,18 +20,22 @@ class Service:
         # Its 0.92 is a policy heuristic, NOT calibrated probability.
         # Only use learned predictions for uncovered turns; do not override explicit slot answers.
         if not a.intents and not a.selected_category:
-            candidates=[(k,p) for k,p in scores.items() if k!='other']
+            candidates=[(k,p) for k,p in scores.items() if k!='other' and k not in denied_intents(r.text)]
             top,p=max(candidates,key=lambda x:x[1]); runner=max(v for k,v in scores.items() if k!=top)
             if p>=.55 and p-runner>=.12 and not re.fullmatch(r'[\s!?.,аэумх]+',r.text.lower()):
                 a.intents=[top];a.action='collect';a.confidence=min(p,.89);a.action_confidence=min(p,.89)
         return a
     def sanitize(self,a,r,docs,local):
         # Keep allowlisted facts, exact current evidence, unique slot values. Reject unsupported corrections.
-        found={};intents=list(dict.fromkeys(a.intents));text=r.text
+        found={};intents=[c for c in dict.fromkeys(a.intents) if c not in denied_intents(r.text)];text=r.text
         for f in a.facts:
             if f.key not in FIELDS[f.category] or f.evidence.casefold() not in text.casefold():continue
             if f.category not in intents:continue
             if f.key=='payment_status' and f.value not in PAYMENTS:continue
+            # Critical account/payment/address facts must match locally extracted
+            # evidence and value, not just contain a genuine quote.
+            if f.key in ('payment_status','address','contract') and not any(
+                (f.category,f.key,f.value)==(lf.category,lf.key,lf.value) for lf in local.facts):continue
             found[(f.category,f.key)]=f
         a.intents=intents;a.facts=list(found.values())
         if a.selected_category!=local.selected_category: a.selected_category=local.selected_category
@@ -42,7 +47,9 @@ class Service:
         a.source_ids=list(dict.fromkeys([i for i in a.source_ids if i in ids]+([a.answer_id] if a.answer_id else [])))
         if a.action not in r.allowed_actions:
             a.action='clarify' if 'clarify' in r.allowed_actions else 'unknown';a.confidence=0;a.action_confidence=0;a.answer_id=None
-        if not a.intents and not a.selected_category:a.confidence=min(a.confidence,.49);a.action_confidence=min(a.action_confidence,.49)
+        if not a.intents and not a.selected_category:
+            a.confidence=min(a.confidence,.49);a.action_confidence=min(a.action_confidence,.49)
+            if a.action=='collect': a.action='clarify' if 'clarify' in r.allowed_actions else 'unknown'
         return a
     def run(self,r):
         scores=self.local.probabilities(r.text);local=self.local_analyze(r,scores)
@@ -53,6 +60,7 @@ class Service:
         # Explicit extraction policy is separate from learned, uncalibrated scores.
         explicit=self.slots.analyze(r.text,r.context,r.mode,r.allowed_actions)
         protected=bool((explicit.intents or explicit.selected_category) and explicit.action in r.allowed_actions)
+        denied=denied_intents(r.text)
         if r.mode=='llm' and self.provider.configured:
             address=next((f.value for f in local.facts if f.category=='connection' and f.key=='address'),None)
             if address:dynamic=self.internal.lookup(address)
@@ -66,8 +74,8 @@ class Service:
                 decision_source='jev'
                 # Do not lose explicit customer reports, FAQ requests or priority choices.
                 # Return the local policy as such, never as inflated Jev scores.
-                if protected and (set(intents)!=set(local.intents) or action!=local.action or min(a.confidence,ac)<.90):
-                    a=local.model_copy(deep=True);decision_source='local_policy';guard_reason='explicit_evidence_vs_jev'
+                if set(intents)&denied or (protected and (set(intents)!=set(local.intents) or action!=local.action or min(a.confidence,ac)<.90)):
+                    a=local.model_copy(deep=True);decision_source='local_policy';guard_reason='denied_intent' if set(intents)&denied else 'explicit_evidence_vs_jev'
             except Exception as e:
                 error=provider_error(e);logging.getLogger('ai').warning('Jev fallback: %s',error);backend='local_after_jev_error';a=local.model_copy(deep=True);decision_source='local_policy';guard_reason=None
         elif r.mode=='llm' and self.provider.configured:
@@ -76,11 +84,13 @@ class Service:
                 # Restrict context to known fields, no raw identity object or caller phone.
                 ctx={k:r.context[k] for k in ('state','active_category','pending_field','issues','history','rules','base_policies','verified_context','identity_status') if k in r.context}
                 if r.context.get('identity_status')!='verified':ctx.pop('verified_context',None)
-                a=self.provider.complete({'text':r.text,'context':ctx,'allowed_actions':r.allowed_actions,'retrieved_documents':docs,'dynamic_address_check':dynamic,'examples':self.examples,'local_proposal':local.model_dump()});backend='generative_llm'
+                a=self.provider.complete({'text':r.text,'context':ctx,'allowed_actions':r.allowed_actions,'retrieved_documents':[d for d in docs if d['id'] not in ('demo_tariffs','demo_equipment')],'dynamic_address_check':dynamic,'examples':self.examples,'local_proposal':local.model_dump()});backend='generative_llm'
                 cloud_decision={'intents':list(a.intents),'action':a.action,'confidence':a.confidence,'action_confidence':a.action_confidence}
                 decision_source='llm'
                 a=self.sanitize(a,r,docs,local)
-                if protected:
+                if set(cloud_decision['intents'])&denied:
+                    a=local.model_copy(deep=True);decision_source='local_policy';guard_reason='denied_intent'
+                elif protected:
                     # Cloud may propose phrasing, but cannot overwrite explicit evidence.
                     # Compare against sanitized local evidence, including contextual corrections.
                     baseline=self.sanitize(local.model_copy(deep=True),r,docs,local)
@@ -99,8 +109,9 @@ class Service:
         if decision_source=='local_policy' or backend!='generative_llm':a.source_ids=[d['id'] for d in docs if d.get('approved') and d['category'] in a.intents and d['score']>=.16]
         a=self.sanitize(a,r,docs,local)
         # Non-approved material can be inspected but is never emitted as a Core source ID.
-        if a.suggested_reply is None:
-            if a.answer_id: a.suggested_reply=next(d['text'] for d in self.knowledge.docs if d['id']==a.answer_id)
-            elif not a.intents and not a.selected_category:a.suggested_reply='Уточните, пожалуйста, какой вопрос необходимо решить.'
-            else:a.suggested_reply='Уточню необходимые сведения, чтобы передать вопрос специалисту.'
+        # Untrusted free-form LLM text is never forwarded as a suggested reply.
+        # Core already owns actual spoken responses; retain safe local templates.
+        if a.answer_id: a.suggested_reply=next(d['text'] for d in self.knowledge.docs if d['id']==a.answer_id)
+        elif not a.intents and not a.selected_category:a.suggested_reply='Уточните, пожалуйста, какой вопрос необходимо решить.'
+        else:a.suggested_reply='Уточню необходимые сведения, чтобы передать вопрос специалисту.'
         return a,{'backend':backend,'decision_source':decision_source,'guard_reason':guard_reason,'cloud_decision':cloud_decision,'provider_error':error,'provider':(self.jev.name if r.mode=='jev' else self.provider.name),'model':(self.jev.model if r.mode=='jev' else self.provider.model),'intent_probabilities':scores,'confidence_kind':'provider_scores' if decision_source=='jev' else 'local_policy_heuristic' if decision_source=='local_policy' else 'heuristic_or_uncalibrated','retrieved':docs,'recommendations':[{'category':c,'text':RECOMMEND[c],'source_ids':[d['id'] for d in docs if d['category']==c and d.get('approved')]} for c in a.intents],'summary':'; '.join(f'{f.category}.{f.key}: {f.value}' for f in a.facts),'dynamic_address_check':dynamic,'verified_context':r.context.get('verified_context') if r.context.get('identity_status')=='verified' else None}

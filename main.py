@@ -4,7 +4,7 @@ from models import Request, Analysis
 from service import Service
 
 def create_app(service=None):
-    service=service or Service(); app=FastAPI(title='SkyNet AI Module',version='0.4.0')
+    service=service or Service(); app=FastAPI(title='SkyNet AI Module',version='0.5.0')
     def authorize(authorization:str|None=Header(None)):
         token=os.getenv('AI_TOKEN','')
         if token and not secrets.compare_digest(authorization or '', 'Bearer '+token):raise HTTPException(401,'Invalid service token')

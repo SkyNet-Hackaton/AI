@@ -170,3 +170,13 @@ cd ~/skynet-core-v02
 - Four non-approved case guidance documents (from the hackathon brief), three additional synthetic few-shot examples. Only the existing two FAQ IDs remain approved for spoken answers; no new verified tariff data or live integrations.
 - `python evaluate_cloud.py --mode jev` and `--mode llm`: 12 synthetic evaluation utterances, disjoint from training/few-shot text; reports raw intent and action exact matches, final exact matches, errors, guard usage, and latency. Raw denominator is successful cloud responses, final denominator is all cases. Each invocation makes 12 provider calls when configured. The evaluation action label for explicit operator requests is `handoff`; Core also handles operator requests directly, so action scores are diagnostic, not equivalent to acceptance outcomes.
 - Local regression: 42 unit tests; original holdout 24/24; contextual 10/10; Core acceptance 16/16 using an in-process adapter with providers disabled. New 12-case set, local baseline: 9/12 exact intent matches (B01, B09, B12 fail); 9/12 action matches. This exposes generalization gaps and is not a production accuracy estimate. Real v0.4 cloud results remain unverified.
+
+### v0.5.0 — safety and negation regression candidate
+
+- Clause-scoped explicit refusals for elective connection, equipment and operator requests. Both word orders are covered. Refusal does not erase payment/fault evidence; the heuristic is not a general Russian negation parser.
+- The guard prevents a denied intent from being restored by cloud or statistical inference. Raw cloud scores remain available for evaluation.
+- Payment status, contract and address facts from cloud output require matching local extraction. Unsupported values are dropped. This deliberately favors conservative clarification over unsupported extraction.
+- Synthetic tariff and equipment prices are excluded from the generative prompt. RAG inspection still shows these documents as synthetic and unapproved.
+- API `suggested_reply` now uses local safe templates or the approved FAQ text, not arbitrary cloud text. Core still owns spoken replies. This does not constitute complete prompt-injection protection.
+- Existing HTTP contract and Core thresholds are unchanged. No new real SkyNet data, history API or installation scheduling API are claimed in this release.
+- Local verification: 49 unit tests, 24/24 legacy holdout, 10/10 context cases and 16/16 Core v0.4 acceptance scenarios (in-process local AI adapter). Live cloud verification pending. B12 is now a regression case, not unseen evidence of model accuracy.

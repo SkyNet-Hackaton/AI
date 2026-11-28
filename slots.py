@@ -1,12 +1,14 @@
 import re
 from models import Analysis, Fact
+from negation import denied_intents
 
 class SlotExtractor:
     """Conservative explicit slot patterns, derived from Core integration fixtures."""
     def analyze(self,text,context,mode,allowed_actions):
         t=text.lower().replace('ё','е'); intents=[]; facts=[]
+        denied=denied_intents(text)
         def add(c):
-            if c not in intents: intents.append(c)
+            if c not in denied and c not in intents: intents.append(c)
         def fact(c,k,v,e=None):
             if len(v)<=500 and len(e or text)<=1000: facts.append(Fact(category=c,key=k,value=v,evidence=e or text))
         if re.search(r'не груз|пропада|пропал|нет интернет|не работа|обрыв|сбой|не ловит|отключил|скорост\w* (?:пада|упал|низк)|обрыва',t):
@@ -31,6 +33,7 @@ class SlotExtractor:
         elif re.search(r'с мам|с подключения',t): selected='connection'
         if context.get('state')!='choose_priority': selected=None
         elif selected not in context.get('issues',{}): selected=None
+        if selected in denied: selected=None
         if selected: add(selected)
         # A short response is only interpreted against the pending slot.
         if active and pending=='payment_status' and not any(f.key==pending for f in facts):
@@ -51,4 +54,6 @@ class SlotExtractor:
         answer_id=None
         if re.search(r'как оплатить|способы оплаты',t): answer_id='payment_methods'
         elif 'как подключить' in t: answer_id='connection_info'
+        facts=[f for f in facts if f.category in intents]
+        if answer_id=='connection_info' and 'connection' not in intents: answer_id=None
         return Analysis(intents=intents,confidence=.92 if intents or selected else .35,action_confidence=.92 if intents or selected else .35,action='answer' if answer_id else 'collect' if intents else 'clarify',selected_category=selected,facts=facts,answer_id=answer_id)
