@@ -140,6 +140,12 @@ docker compose -f compose.integration.yaml exec ai python check_provider.py jev
 
 ## Приёмка Core + AI
 
+Для учебной демонстрации с приоритетом облачной модели задайте
+`CORE_LLM_FIRST=1` и `CORE_LLM_TIMEOUT=15` в окружении Core или Compose.
+По умолчанию Core сначала пробует JEV. При приоритете LLM JEV остаётся
+резервом, а диалог, согласие и создание карточки контролирует Core.
+Для звонка с этим режимом задайте в окружении Voice `SKYNET_CORE_TIMEOUT=18`.
+
 Запустить из Core только на новой учебной базе (скрипт пишет обращения):
 
 ```bash

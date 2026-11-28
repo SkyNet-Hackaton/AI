@@ -47,6 +47,8 @@ services:
       DEMO_IDENTITY_TOKEN: ${DEMO_IDENTITY_TOKEN:-}
       JEV_HIGH: ${JEV_HIGH:-0.90}
       JEV_LOW: ${JEV_LOW:-0.60}
+      CORE_LLM_FIRST: ${CORE_LLM_FIRST:-0}
+      CORE_LLM_TIMEOUT: ${CORE_LLM_TIMEOUT:-4}
       # Fast demo: accept a confident JEV result without a second cloud LLM round.
       # Set JEV_ACCEPT=0.90 to restore the original two-stage fallback.
       JEV_ACCEPT: ${JEV_ACCEPT:-0.60}
