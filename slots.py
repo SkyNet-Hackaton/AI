@@ -30,10 +30,25 @@ class SlotExtractor:
             elif re.search(r'на месте|дош|зачислен|вижу|прошел|отображ|поступил',t): fact('billing','payment_status','зачислен')
         if re.search(r'подключ|провести интернет|провести сеть|тариф|новый интернет|интернет на (?:дачу|новый адрес|участок)',t) and not re.search(r'отключил|подключен.*не работа|подключение пропад|тариф.{0,30}(?:прежний|тот же|не менял)|не хочу подключ',t): add('connection')
         if re.search(r'оборудован|роутер|маршрутизатор|приставк',t) and not re.search(r'не работа|пропада|обрыв|не хочу (?:покупать|купить|арендовать).{0,25}(?:роутер|маршрутизатор|оборудован)',t): add('equipment')
+        # A standalone television fault is a support/equipment question. Do
+        # not force it into the internet flow merely because "телевизор" is
+        # also a possible device in an internet report.
+        television_fault=bool(
+            re.search(r'телевизор|телевиден',t)
+            and re.search(r'слом|не включ|не показы|экран|пульт|канал|не работает',t)
+            and not re.search(r'интернет|вай[- ]?фай|сеть|связь',t))
+        if television_fault:
+            add('equipment');fact('equipment','goal',text)
         if re.search(r'коммерческ|предложение для бизнеса',t): add('commercial')
         if re.search(r'оператор|живого человека|сотрудник',t) and not re.search(r'не (?:хочу|нужен|нужна|надо).{0,25}(?:оператор|сотрудник|человек)',t): add('operator')
         devices=[x for x in ['телефон','ноутбук','компьютер','планшет','телевизор'] if x in t]
-        if devices or 'на всех' in t or 'оба устройства' in t:
+        device_fault=bool(
+            devices
+            and re.search(r'слом|не включ|экран|пульт|канал|не работает',t)
+            and not re.search(r'интернет|вай[- ]?фай|сеть|связь',t))
+        if device_fault:
+            add('equipment');fact('equipment','goal',text)
+        if (devices or 'на всех' in t or 'оба устройства' in t) and not device_fault:
             add('technical'); fact('technical','devices',', '.join(devices) if devices else 'все устройства' if 'на всех' in t else 'два устройства')
         if 'со вчера' in t: fact('technical','since','со вчерашнего дня')
         if 'через час' in t and ('встреч' in t or 'созвон' in t): fact('technical','goal','восстановить связь перед встречей через час'); fact('technical','urgency','через час')
