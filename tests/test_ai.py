@@ -84,6 +84,26 @@ class TestAI(unittest.TestCase):
         self.assertEqual(r.json()['guide']['guide_id'],'guide_slow_wifi')
         r=self.client.post('/v1/guide',json={'text':'Как оплатить интернет?'});self.assertEqual(r.status_code,200,r.text);self.assertIsNone(r.json()['guide'])
 
+    def test_knowledge_endpoint_describes_local_corpus(self):
+        r=self.client.get('/v1/knowledge');self.assertEqual(r.status_code,200,r.text)
+        d=r.json();s=d['stats']
+        self.assertEqual(s['documents'],len(self.service.knowledge.docs))
+        self.assertEqual(len(d['documents']),s['documents'])
+        self.assertEqual(s['sha256'],self.service.knowledge.sha256)
+        self.assertEqual(len(s['sha256']),64)
+        self.assertEqual(s['synthetic_guides'],3)
+        self.assertEqual(s['matrix'][0],s['documents'])
+        self.assertGreater(s['features'],0)
+        self.assertEqual(d['index']['analyzer'],'char_wb')
+        self.assertEqual(self.client.post('/v1/knowledge').status_code,405)
+    def test_search_endpoint_is_local_and_read_only(self):
+        r=self.client.post('/v1/search',json={'text':'нет интернета на телефоне'});self.assertEqual(r.status_code,200,r.text)
+        d=r.json()
+        self.assertEqual(d['retrieved'][0]['id'],'guide_internet_one_device')
+        self.assertEqual(d['guide']['guide_id'],'guide_internet_one_device')
+        self.assertTrue(d['retrieved'][0]['score']>0)
+        self.assertNotIn('backend',d)
+        self.assertEqual(self.client.post('/v1/search',json={'text':'какие способы оплаты'}).json()['guide'],None)
     def test_rag(self):self.assertEqual(self.service.knowledge.search('аренда роутера')[0]['id'],'demo_equipment')
     def test_unknown(self):self.assertEqual(self.ask('Эээ').action,'clarify')
     def test_allowed(self):self.assertNotEqual(self.ask('Как оплатить?',allowed_actions=['clarify','collect']).action,'answer')
@@ -130,5 +150,7 @@ class TestAI(unittest.TestCase):
         with patch.dict(os.environ,{'AI_TOKEN':'testtoken'}):
             self.assertEqual(self.client.post('/v1/analyze',json={'text':'алло'}).status_code,401);self.assertEqual(self.client.post('/v1/analyze',json={'text':'алло'},headers={'Authorization':'Bearer testtoken'}).status_code,200)
             self.assertEqual(self.client.post('/v1/guide',json={'text':'нет интернета на телефоне'}).status_code,401);self.assertEqual(self.client.post('/v1/guide',json={'text':'нет интернета на телефоне'},headers={'Authorization':'Bearer testtoken'}).status_code,200)
+            self.assertEqual(self.client.get('/v1/knowledge').status_code,401);self.assertEqual(self.client.get('/v1/knowledge',headers={'Authorization':'Bearer testtoken'}).status_code,200)
+            self.assertEqual(self.client.post('/v1/search',json={'text':'алло'}).status_code,401);self.assertEqual(self.client.post('/v1/search',json={'text':'алло'},headers={'Authorization':'Bearer testtoken'}).status_code,200)
     def test_bad_request(self):self.assertEqual(self.client.post('/v1/analyze',json={'text':'x','mode':'bad'}).status_code,422)
 if __name__=='__main__':unittest.main()

@@ -1,4 +1,4 @@
-import json
+import hashlib,json
 from sklearn.feature_extraction.text import TfidfVectorizer
 from classifier import DATA
 
@@ -13,11 +13,58 @@ DEVICE_WORDS = ('телефон', 'ноутбук', 'компьютер', 'пл�
 
 class Knowledge:
     def __init__(self):
-        self.docs = json.loads((DATA / 'knowledge.json').read_text())
+        self.path = DATA / 'knowledge.json'
+        self.raw = self.path.read_bytes()
+        self.docs = json.loads(self.raw)
+        self.sha256 = hashlib.sha256(self.raw).hexdigest()
         self.vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(2, 4), sublinear_tf=True)
         self.matrix = self.vectorizer.fit_transform(
             [d['title'] + ' ' + d['keywords'] + ' ' + d['text'] for d in self.docs]
         )
+
+    def describe(self):
+        """Read-only description of the local corpus and its TF-IDF index."""
+        kinds,categories = {},{}
+        for d in self.docs:
+            kind,category = d.get('kind','unknown'),d.get('category','unknown')
+            kinds[kind] = kinds.get(kind,0) + 1
+            categories[category] = categories.get(category,0) + 1
+        documents = [{
+            'id': d['id'],
+            'title': d.get('title',''),
+            'category': d.get('category',''),
+            'kind': d.get('kind',''),
+            'approved': bool(d.get('approved')),
+            'synthetic': bool(d.get('synthetic')),
+            'keywords': d.get('keywords',''),
+            'text': d.get('text',''),
+            'intro': d.get('intro',''),
+            'steps': list(d.get('steps') or []),
+        } for d in self.docs]
+        return {
+            'documents': documents,
+            'stats': {
+                'documents': len(self.docs),
+                'bytes': len(self.raw),
+                'sha256': self.sha256,
+                'approved': sum(1 for d in self.docs if d.get('approved')),
+                'synthetic': sum(1 for d in self.docs if d.get('synthetic')),
+                'synthetic_guides': sum(1 for d in self.docs
+                                        if d.get('kind') == 'guide' and d.get('synthetic')),
+                'by_kind': kinds,
+                'by_category': categories,
+                'features': len(self.vectorizer.get_feature_names_out()),
+                'matrix': list(self.matrix.shape),
+            },
+            'index': {
+                'type': 'TF-IDF',
+                'library': 'scikit-learn',
+                'analyzer': 'char_wb',
+                'ngram_range': [2, 4],
+                'sublinear_tf': True,
+                'storage': 'in-memory (rebuilt at startup)',
+            },
+        }
 
     def search(self, query, limit=4):
         scores = (self.matrix @ self.vectorizer.transform([query]).T).toarray().ravel()

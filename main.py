@@ -14,6 +14,11 @@ def create_app(service=None):
     def analyze(r:Request):return service.run(r)[0]
     @app.post('/v1/guide',response_model=GuideResponse,dependencies=[Depends(authorize)])
     def guide(r:GuideRequest):return {'guide':service.guide(r.text,r.context)}
+    @app.get('/v1/knowledge',dependencies=[Depends(authorize)])
+    def knowledge():return service.knowledge.describe()
+    @app.post('/v1/search',dependencies=[Depends(authorize)])
+    def search(r:GuideRequest):
+        return {'query':r.text,'retrieved':service.knowledge.search(r.text),'guide':service.guide(r.text,r.context)}
     @app.post('/v1/inspect',dependencies=[Depends(authorize)])
     def inspect(r:Request):
         a,meta=service.run(r);return {'analysis':a.model_dump(),**meta}
