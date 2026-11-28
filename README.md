@@ -180,3 +180,11 @@ cd ~/skynet-core-v02
 - API `suggested_reply` now uses local safe templates or the approved FAQ text, not arbitrary cloud text. Core still owns spoken replies. This does not constitute complete prompt-injection protection.
 - Existing HTTP contract and Core thresholds are unchanged. No new real SkyNet data, history API or installation scheduling API are claimed in this release.
 - Local verification: 49 unit tests, 24/24 legacy holdout, 10/10 context cases and 16/16 Core v0.4 acceptance scenarios (in-process local AI adapter). Live cloud verification pending. B12 is now a regression case, not unseen evidence of model accuracy.
+
+## v0.6: контекстный fallback и проверка без облака
+
+Короткие ответы «Да, теперь вижу», «Уже вижу» интерпретируются как слова абонента о зачислении платежа только при сборе поля `billing.payment_status`. Это не подтверждение факта по банковскому или внутреннему API. Неоднозначное «Вижу ошибку» не подтверждает зачисление. Сочетание денежного перевода и указания на счёт также распознаётся в локальном режиме, без подтверждения учётными данными.
+
+`python evaluate_cloud.py --mode llm --local-only` отключает оба облачных адаптера в отдельном процессе и проверяет те же 12 синтетических реплик без расходования API-ключа. После исправления B01, B09 и B12 этот набор является регрессионным, а не независимым тестом. Действующий сервер и его конфигурация не изменяются.
+
+Ограничения: HTTPX timeout по сетевым операциям не гарантирует общий deadline; Core по-прежнему использует 4 секунды на AI-вызов. Реальные API истории обращений и окон монтажников не предоставлены. Новых утверждённых ответов и тарифов эта версия не добавляет.

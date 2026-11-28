@@ -13,9 +13,12 @@ class SlotExtractor:
             if len(v)<=500 and len(e or text)<=1000: facts.append(Fact(category=c,key=k,value=v,evidence=e or text))
         if re.search(r'не груз|пропада|пропал|нет интернет|не работа|обрыв|сбой|не ловит|отключил|скорост\w* (?:пада|упал|низк)|обрыва',t):
             add('technical'); fact('technical','symptom', 'нестабильное соединение' if re.search(r'пропада|обрыв|обрыва',t) else 'низкая скорость' if re.search(r'скорост\w* (?:пада|упал|низк)',t) else 'нет доступа в интернет')
-        if re.search(r'оплат|платеж|деньги|баланс|списан|пополн|задолжен',t):
+        # A money transfer with a billing/account cue is a payment report,
+        # not a request to transfer a service or speak to another department.
+        transfer_to_account = bool(re.search(r'\bперевод\w*\b|\bперевел\w*\b',t) and re.search(r'на\s+(?:лицевом\s+)?счете|лицевой\s+счет|баланс',t))
+        if transfer_to_account or re.search(r'оплат|платеж|деньги|баланс|списан|пополн|задолжен',t):
             add('billing')
-            if re.search(r'не дош|не зачис|не отображ|не прош|не поступ',t): fact('billing','payment_status','не зачислен')
+            if re.search(r'не дош|не зачис|не отображ|не прош|не поступ',t) or (transfer_to_account and re.search(r'на\s+(?:лицевом\s+)?счете\s+(?:его|денег|суммы)\s+нет\b',t)): fact('billing','payment_status','не зачислен')
             elif re.search(r'на месте|дош|зачислен|вижу|прошел|отображ|поступил',t): fact('billing','payment_status','зачислен')
         if re.search(r'подключ|провести интернет|провести сеть|тариф|новый интернет|интернет на (?:дачу|новый адрес|участок)',t) and not re.search(r'отключил|подключен.*не работа|подключение пропад|тариф.{0,30}(?:прежний|тот же|не менял)|не хочу подключ',t): add('connection')
         if re.search(r'оборудован|роутер|маршрутизатор|приставк',t) and not re.search(r'не работа|пропада|обрыв|не хочу (?:покупать|купить|арендовать).{0,25}(?:роутер|маршрутизатор|оборудован)',t): add('equipment')
@@ -39,7 +42,10 @@ class SlotExtractor:
         if active and pending=='payment_status' and not any(f.key==pending for f in facts):
             if re.search(r'не (?:знаю|помню|уверен)',t): fact(active,pending,'неизвестно'); add(active)
             elif t.strip(' .!')=='нет' or re.search(r'не (?:виден|вижу|дош|зачис|прош|поступ|отображ)',t): fact(active,pending,'не зачислен'); add(active)
-            elif t.strip(' .!')=='да' or re.search(r'виден|зачислен|прошел|поступил|вижу в кабинет',t): fact(active,pending,'зачислен'); add(active)
+            elif t.strip(' .!')=='да' or re.search(r'виден|зачислен|прошел|поступил|вижу в кабинет',t) or (
+                active=='billing' and context.get('state')=='collect' and
+                re.fullmatch(r'(?:да[,\s]+|ага[,\s]+)?(?:(?:теперь|уже|сейчас)\s+)?вижу[.!\s]*',t.strip())
+            ): fact(active,pending,'зачислен'); add(active)
         if active and pending in ('address','goal','contract','symptom','since') and not intents and t.strip(' .!') not in ('да','нет','не знаю','не помню','не скажу'):
             fact(active,pending,text); add(active)
         if active and pending=='address' and re.search(r'\d',t) and not any(f.key=='address' for f in facts): fact(active,'address',text); add(active)

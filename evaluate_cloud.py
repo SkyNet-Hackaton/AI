@@ -13,9 +13,13 @@ from service import Service
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=['jev', 'llm'], default='jev')
+    parser.add_argument('--local-only', action='store_true', help='Disable both providers, measure fallback without cloud requests')
     args = parser.parse_args()
     service = Service()
-    if not (service.jev if args.mode == 'jev' else service.provider).configured:
+    if args.local_only:
+        service.jev.key = ''
+        service.provider.url = ''
+    if not args.local_only and not (service.jev if args.mode == 'jev' else service.provider).configured:
         parser.error('Selected provider is not configured')
     cases = json.loads((DATA / 'cloud_holdout.json').read_text())
     counts = Counter(total=len(cases)); times = []
@@ -35,14 +39,17 @@ def main():
         counts['cloud_selected'] += int(meta['decision_source'] == args.mode)
         counts['guarded'] += int(bool(meta.get('guard_reason')))
         counts['errors'] += int(bool(meta.get('provider_error')))
-        print(case['id'], 'raw=' + ('PASS' if raw_ok else 'FAIL' if raw else 'NO_RESPONSE'),
+        print(case['id'], 'raw=' + ('DISABLED' if args.local_only else 'PASS' if raw_ok else 'FAIL' if raw else 'NO_RESPONSE'),
               'final=' + ('PASS' if final_ok else 'FAIL'),
               'expected=' + ','.join(sorted(expected)), 'raw_intents=' + ','.join(raw['intents'] if raw else []),
               'final_intents=' + ','.join(a.intents), 'source=' + meta['decision_source'],
               'error=' + str(meta.get('provider_error')), f'{elapsed:.3f}s', flush=True)
     print('TOTAL', json.dumps(dict(counts), sort_keys=True))
     print('LATENCY', f'avg={sum(times)/len(times):.3f}s max={max(times):.3f}s')
-    print('Raw accuracy denominator: cloud_responses. Final accuracy denominator: total. Synthetic benchmark only.')
+    if args.local_only:
+        print('Cloud disabled. Final accuracy denominator: total. Synthetic regression benchmark only.')
+    else:
+        print('Raw accuracy denominator: cloud_responses. Final accuracy denominator: total. Synthetic benchmark only.')
 
 if __name__ == '__main__':
     main()
