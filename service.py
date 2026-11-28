@@ -66,7 +66,7 @@ class Service:
         scores=self.local.probabilities(r.text);local=self.local_analyze(r,scores)
         query=r.text+' '+str(r.context.get('active_category') or '')
         docs=self.knowledge.search(query)
-        backend='local_classifier_and_slots';a=local.model_copy(deep=True);dynamic=None;error=None
+        backend='local_classifier_and_slots';a=local.model_copy(deep=True);dynamic=None;error=None;cloud_reply=None
         decision_source='local_policy';guard_reason=None;cloud_decision=None
         # Explicit extraction policy is separate from learned, uncalibrated scores.
         explicit=self.slots.analyze(r.text,r.context,r.mode,r.allowed_actions)
@@ -96,11 +96,12 @@ class Service:
                 ctx={k:r.context[k] for k in ('state','active_category','pending_field','issues','history','rules','base_policies','verified_context','identity_status') if k in r.context}
                 if r.context.get('identity_status')!='verified':ctx.pop('verified_context',None)
                 a=self.provider.complete({'text':r.text,'context':ctx,'allowed_actions':r.allowed_actions,'retrieved_documents':[d for d in docs if d['id'] not in ('demo_tariffs','demo_equipment')],'dynamic_address_check':dynamic,'examples':self.examples,'local_proposal':local.model_dump()});backend='generative_llm'
+                cloud_reply=safe_clarification(a.suggested_reply) if a.action in ('clarify','collect') else None
                 cloud_decision={'intents':list(a.intents),'action':a.action,'confidence':a.confidence,'action_confidence':a.action_confidence}
                 decision_source='llm'
                 a=self.sanitize(a,r,docs,local)
                 if set(cloud_decision['intents'])&denied:
-                    a=local.model_copy(deep=True);decision_source='local_policy';guard_reason='denied_intent'
+                    a=local.model_copy(deep=True);cloud_reply=None;decision_source='local_policy';guard_reason='denied_intent'
                 elif protected:
                     # Cloud may propose phrasing, but cannot overwrite explicit evidence.
                     # Compare against sanitized local evidence, including contextual corrections.
@@ -123,8 +124,10 @@ class Service:
         # Untrusted free-form LLM text is never forwarded as a suggested reply.
         # Core already owns actual spoken responses; retain safe local templates.
         if a.answer_id: a.suggested_reply=next(d['text'] for d in self.knowledge.docs if d['id']==a.answer_id)
-        elif decision_source=='llm' and a.action=='clarify':
+        elif decision_source=='llm' and a.action in ('clarify','collect'):
             a.suggested_reply=safe_clarification(a.suggested_reply)
+        elif cloud_reply and a.action in ('clarify','collect'):
+            a.suggested_reply=cloud_reply
         elif not a.intents and not a.selected_category:a.suggested_reply='Уточните, пожалуйста, какой вопрос необходимо решить.'
         else:a.suggested_reply='Уточню необходимые сведения, чтобы передать вопрос специалисту.'
         return a,{'backend':backend,'decision_source':decision_source,'guard_reason':guard_reason,'cloud_decision':cloud_decision,'provider_error':error,'provider':(self.jev.name if r.mode=='jev' else self.provider.name),'model':(self.jev.model if r.mode=='jev' else self.provider.model),'intent_probabilities':scores,'confidence_kind':'provider_scores' if decision_source=='jev' else 'local_policy_heuristic' if decision_source=='local_policy' else 'heuristic_or_uncalibrated','retrieved':docs,'recommendations':[{'category':c,'text':RECOMMEND[c],'source_ids':[d['id'] for d in docs if d['category']==c and d.get('approved')]} for c in a.intents],'summary':'; '.join(f'{f.category}.{f.key}: {f.value}' for f in a.facts),'dynamic_address_check':dynamic,'verified_context':r.context.get('verified_context') if r.context.get('identity_status')=='verified' else None}

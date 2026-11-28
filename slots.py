@@ -41,15 +41,18 @@ class SlotExtractor:
             add('equipment');fact('equipment','goal',text)
         if re.search(r'коммерческ|предложение для бизнеса',t): add('commercial')
         if re.search(r'оператор|живого человека|сотрудник',t) and not re.search(r'не (?:хочу|нужен|нужна|надо).{0,25}(?:оператор|сотрудник|человек)',t): add('operator')
-        devices=[x for x in ['телефон','ноутбук','компьютер','планшет','телевизор'] if x in t]
+        device_names=(('телефон','телефон'),('айфон','айфон'),('iphone','айфон'),('смартфон','смартфон'),('ноутбук','ноутбук'),('компьютер','компьютер'),('планшет','планшет'),('телевизор','телевизор'))
+        devices=list(dict.fromkeys(value for token,value in device_names if token in t))
         device_fault=bool(
             devices
-            and re.search(r'слом|не включ|экран|пульт|канал|не работает',t)
+            and re.search(r'слом|разб|трес|не включ|экран|пульт|канал|не работает',t)
             and not re.search(r'интернет|вай[- ]?фай|сеть|связь',t))
         if device_fault:
             add('equipment');fact('equipment','goal',text)
         if (devices or 'на всех' in t or 'оба устройства' in t) and not device_fault:
             add('technical'); fact('technical','devices',', '.join(devices) if devices else 'все устройства' if 'на всех' in t else 'два устройства')
+        if re.fullmatch(r'(?:вай[- ]?фай|wi[- ]?fi)',t.strip(' .!?')):
+            add('technical');fact('technical','symptom','проблема с вай-фаем',text)
         if 'со вчера' in t: fact('technical','since','со вчерашнего дня')
         if 'через час' in t and ('встреч' in t or 'созвон' in t): fact('technical','goal','восстановить связь перед встречей через час'); fact('technical','urgency','через час')
         active=context.get('active_category'); pending=context.get('pending_field')
