@@ -110,13 +110,29 @@ class Service:
                     # Compare against sanitized local evidence, including contextual corrections.
                     baseline=self.sanitize(local.model_copy(deep=True),r,docs,local)
                     def facts(x):return {(f.category,f.key,f.value) for f in x.facts}
-                    if (set(a.intents)!=set(baseline.intents) or a.action!=baseline.action or
-                        a.selected_category!=baseline.selected_category or a.answer_id!=baseline.answer_id or
-                        not facts(baseline).issubset(facts(a)) or min(a.confidence,a.action_confidence)<.60):
+                    baseline_facts=facts(baseline)
+                    cloud_facts=facts(a)
+                    # A generic pending-goal echo is a local fallback, not
+                    # explicit evidence. If the model extracted a structured
+                    # indicator fact from another language, do not let that
+                    # echo veto the valid model result.
+                    if any(key in {'indicator_color','indicator_state'} for _,key,_ in cloud_facts):
+                        baseline_facts={item for item in baseline_facts if not (item[1]=='goal' and item[2].casefold()==r.text.casefold())}
+                    # GLM owns semantic intent/action. The local proposal may
+                    # protect only explicit account-critical slots; it must not
+                    # replace a valid cloud interpretation merely because the
+                    # local classifier chose another topic.
+                    protected_keys={'payment_status','address','contract'}
+                    protected_baseline={item for item in baseline_facts if item[1] in protected_keys}
+                    if (not protected_baseline.issubset(cloud_facts) or
+                        min(a.confidence,a.action_confidence)<.60):
                         a=baseline;decision_source='local_policy';guard_reason='explicit_evidence_vs_llm'
                     else:
-                        # Only retain deterministic facts on a covered turn; cloud suggestions remain proposals.
-                        a.facts=baseline.facts
+                        # Keep validated cloud facts and merge deterministic
+                        # local facts; neither side may erase the other.
+                        merged={(f.category,f.key):f for f in baseline.facts}
+                        merged.update({(f.category,f.key):f for f in a.facts})
+                        a.facts=list(merged.values())
 
             except Exception as e:
                 error=provider_error(e);logging.getLogger('ai').warning('LLM fallback: %s',error);backend='local_after_provider_error';a=local.model_copy(deep=True);decision_source='local_policy';guard_reason=None
@@ -127,7 +143,7 @@ class Service:
         # Untrusted free-form LLM text is never forwarded as a suggested reply.
         # Core already owns actual spoken responses; retain safe local templates.
         if a.answer_id: a.suggested_reply=next(d['text'] for d in self.knowledge.docs if d['id']==a.answer_id)
-        elif decision_source=='llm' and a.action in ('clarify','collect'):
+        elif decision_source=='llm' and a.action in ('clarify','collect','answer_general','friendly_redirect'):
             a.suggested_reply=safe_clarification(a.suggested_reply) or 'Уточню детали, чтобы подобрать следующий шаг.'
         elif cloud_reply and a.action in ('clarify','collect'):
             a.suggested_reply=cloud_reply
