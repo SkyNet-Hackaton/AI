@@ -13,8 +13,9 @@ CLARIFICATION_CODES={'clarify_scope','clarify_service','clarify_problem'}
 def safe_clarification(text):
     if not isinstance(text,str): return None
     value=' '.join(text.split()).strip()
+    # Hard-safety only: length and forbidden content. Topic-word whitelisting
+    # used to discard natural clarifications that echo the client's words.
     if not value or len(value)>180 or any(x in value.casefold() for x in ('http://','https://','парол','код из смс','номер карты','руб')): return None
-    if not any(x in value.casefold() for x in ('интернет','телевид','оплат','подключ','что случ','не работает','произош')): return None
     return value
 PAYMENTS={'зачислен','не зачислен','неизвестно'}
 RECOMMEND={'technical':'Проверить линию и характер сбоя.','billing':'Проверить конкретный платёж по учётным данным.','connection':'Проверить адрес и возможность подключения.','equipment':'Уточнить оборудование и условия по утверждённым материалам.','commercial':'Передать коммерческому специалисту.','operator':'Уточнить тему и передать специалисту.','other':'Уточнить цель обращения.'}
@@ -125,7 +126,7 @@ class Service:
         # Core already owns actual spoken responses; retain safe local templates.
         if a.answer_id: a.suggested_reply=next(d['text'] for d in self.knowledge.docs if d['id']==a.answer_id)
         elif decision_source=='llm' and a.action in ('clarify','collect'):
-            a.suggested_reply=safe_clarification(a.suggested_reply)
+            a.suggested_reply=safe_clarification(a.suggested_reply) or 'Уточню детали, чтобы подобрать следующий шаг.'
         elif cloud_reply and a.action in ('clarify','collect'):
             a.suggested_reply=cloud_reply
         elif not a.intents and not a.selected_category:a.suggested_reply='Уточните, пожалуйста, какой вопрос необходимо решить.'
