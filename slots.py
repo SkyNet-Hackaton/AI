@@ -45,8 +45,15 @@ class SlotExtractor:
             add('billing')
             if re.search(r'не дош|не зачис|не отображ|не прош|не поступ',t) or (transfer_to_account and re.search(r'на\s+(?:лицевом\s+)?счете\s+(?:его|денег|суммы)\s+нет\b',t)): fact('billing','payment_status','не зачислен')
             elif re.search(r'на месте|дош|зачислен|вижу|прошел|отображ|поступил',t): fact('billing','payment_status','зачислен')
-        if re.search(r'подключ|провести интернет|провести сеть|тариф|новый интернет|интернет на (?:дачу|новый адрес|участок)',t) and not re.search(r'отключил|подключен.*не работа|подключение пропад|тариф.{0,30}(?:прежний|тот же|не менял)|не хочу подключ',t): add('connection')
+        connection_request = re.search(r'подключ|провести интернет|провести сеть|тариф|новый интернет|интернет на (?:дачу|новый адрес|участок)|(?:хоч|нужн|надо|сдела).{0,35}(?:домой|в квартиру|в дом|новый адрес)|домой интернет',t)
+        if connection_request and not speed_up and not re.search(r'отключил|подключен.*не работа|подключение пропад|тариф.{0,30}(?:прежний|тот же|не менял)|не хочу подключ',t): add('connection')
+        router=re.search(r'роутер|маршрутизатор',t)
         if re.search(r'оборудован|роутер|маршрутизатор|приставк',t) and not re.search(r'не работа|пропада|обрыв|не хочу (?:покупать|купить|арендовать).{0,25}(?:роутер|маршрутизатор|оборудован)',t): add('equipment')
+        if router:
+            colors=re.search(r'оранжев\w*|красн\w*|зел[её]н\w*|ж[её]лт\w*|син\w*|бел\w*',t)
+            color_values={'оранжевый':'orange','оранжевым':'orange','красный':'red','красным':'red','зеленый':'green','зелёный':'green','зеленым':'green','зелёным':'green','желтый':'yellow','жёлтый':'yellow','желтым':'yellow','жёлтым':'yellow','синий':'blue','синим':'blue','белый':'white','белым':'white'}
+            if colors: fact('equipment','indicator_color',color_values.get(colors.group(0),'unknown'),text)
+            if re.search(r'горит|горит\s+ярко|светит|мигает',t): fact('equipment','indicator_state','on',text)
         # A standalone television fault is a support/equipment question. Do
         # not force it into the internet flow merely because "телевизор" is
         # also a possible device in an internet report.

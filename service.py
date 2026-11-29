@@ -7,7 +7,7 @@ from provider import ChatProvider, JevProvider, provider_error
 from internal import InternalReader
 from negation import denied_intents
 import json
-FIELDS={'technical':{'symptom','devices','address','since','goal','urgency'},'billing':{'payment_status','goal','contract'},'connection':{'address','goal'},'equipment':{'goal'},'commercial':{'goal'},'operator':{'goal'},'other':{'goal'}}
+FIELDS={'technical':{'symptom','devices','address','since','goal','urgency'},'billing':{'payment_status','goal','contract'},'connection':{'address','goal'},'equipment':{'goal','indicator_color','indicator_state'},'commercial':{'goal'},'operator':{'goal'},'other':{'goal'}}
 APPROVED={'payment_methods':'billing','connection_info':'connection'}
 CLARIFICATION_CODES={'clarify_scope','clarify_service','clarify_problem'}
 def safe_clarification(text):
@@ -50,6 +50,8 @@ class Service:
                 (f.category,f.key,f.value)==(lf.category,lf.key,lf.value) for lf in local.facts):continue
             found[(f.category,f.key)]=f
         a.intents=intents;a.facts=list(found.values())
+        a.corrections=[c for c in a.corrections if c.category in intents and c.evidence.casefold() in text.casefold() and c.key in FIELDS[c.category]]
+        a.new_needs=[n for n in a.new_needs if n.evidence.casefold() in text.casefold()]
         if a.selected_category!=local.selected_category: a.selected_category=local.selected_category
         # Only locally recognized explicit approved FAQ requests can trigger a spoken canned answer.
         if a.answer_id!=local.answer_id or a.answer_id not in APPROVED or APPROVED.get(a.answer_id) not in intents:a.answer_id=None

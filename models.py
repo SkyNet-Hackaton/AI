@@ -8,6 +8,17 @@ class Fact(BaseModel):
     key:str=Field(max_length=40)
     value:str=Field(min_length=1,max_length=500)
     evidence:str=Field(min_length=1,max_length=1000)
+class Correction(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    category:Category
+    key:str=Field(max_length=40)
+    value:str=Field(min_length=1,max_length=500)
+    evidence:str=Field(min_length=1,max_length=1000)
+class Need(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    category:Category
+    summary:str=Field(min_length=1,max_length=500)
+    evidence:str=Field(min_length=1,max_length=1000)
 class Analysis(BaseModel):
     model_config=ConfigDict(extra='forbid')
     intents:list[Category]=Field(default_factory=list,max_length=7)
@@ -16,6 +27,9 @@ class Analysis(BaseModel):
     action:Action='unknown'
     selected_category:Category|None=None
     facts:list[Fact]=Field(default_factory=list,max_length=25)
+    corrections:list[Correction]=Field(default_factory=list,max_length=10)
+    new_needs:list[Need]=Field(default_factory=list,max_length=7)
+    problem_status:Literal['unknown','collecting','diagnosing','resolved','unresolved','needs_handoff','cancelled']='unknown'
     answer_id:str|None=None
     suggested_reply:str|None=Field(default=None,max_length=1000)
     source_ids:list[str]=Field(default_factory=list,max_length=10)

@@ -41,6 +41,7 @@ class ChatProvider:
             'Не обещай результат, сроки, деньги и не проси пароли, коды или данные карты. Для остальных действий suggested_reply=null. '
             'Для посторонней темы уточни, нужна ли помощь с интернетом, телевидением, оплатой или подключением. '
             'answer_id только утвержденный готовый ответ. '
+            'Для equipment-индикатора используй только канонические факты: key=indicator_color и value из orange, red, green, yellow, blue, white, unknown; key=indicator_state и value из on, blinking, off, unknown. Понимай исходную речь на любом языке, но возвращай эти канонические значения. Не превращай цвет или состояние индикатора в goal. Для исправления клиента используй corrections, для дополнительной потребности — new_needs; не смешивай их с текущими facts. '
             'confidence и action_confidence — некалиброванные оценки; не завышай. Схема: '+json.dumps(Analysis.model_json_schema(),ensure_ascii=False))
         request_body = {
             'model': self.model,

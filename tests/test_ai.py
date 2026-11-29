@@ -34,6 +34,11 @@ class TestAI(unittest.TestCase):
         a=self.ask('Мне нужен роутер помощнее, потому что интернет медленный',context=ctx)
         self.assertEqual(a.intents,['equipment'])
         self.assertTrue(any(f.key=='goal' and 'роутер помощнее' in f.value for f in a.facts))
+
+    def test_router_indicator_is_fact_not_goal(self):
+        a=self.ask('Роутер горит оранжевым')
+        self.assertIn('equipment',a.intents)
+        self.assertEqual({(f.key,f.value) for f in a.facts},{('indicator_color','orange'),('indicator_state','on')})
     def test_speed_up_request_is_technical_and_keeps_its_goal(self):
         for text in ('Здравствуйте, я вот хочу интернет сделать более мощным',
                      'Мне нужно увеличить скорость интернета',
