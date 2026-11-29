@@ -1,7 +1,7 @@
 from typing import Literal, Any
 from pydantic import BaseModel, Field, ConfigDict
 Category=Literal['technical','billing','connection','equipment','commercial','operator','other']
-Action=Literal['clarify','collect','answer','handoff','unknown']
+Action=Literal['clarify','collect','answer','answer_general','friendly_redirect','refuse_sensitive','handoff','unknown']
 class Fact(BaseModel):
     model_config=ConfigDict(extra='forbid')
     category:Category
@@ -37,7 +37,7 @@ class Request(BaseModel):
     text:str=Field(min_length=1,max_length=4000)
     context:dict[str,Any]=Field(default_factory=dict)
     mode:Literal['jev','llm']='jev'
-    allowed_actions:list[Action]=Field(default_factory=lambda:['clarify','collect','answer','handoff'],min_length=1,max_length=5)
+    allowed_actions:list[Action]=Field(default_factory=lambda:['clarify','collect','answer','answer_general','friendly_redirect','refuse_sensitive','handoff'],min_length=1,max_length=7)
 
 class GuideRequest(BaseModel):
     text:str=Field(min_length=1,max_length=4000)
