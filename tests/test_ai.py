@@ -39,6 +39,9 @@ class TestAI(unittest.TestCase):
         a=self.ask('Роутер горит оранжевым')
         self.assertIn('equipment',a.intents)
         self.assertEqual({(f.key,f.value) for f in a.facts},{('indicator_color','orange'),('indicator_state','on')})
+    def test_tv_purchase_is_not_technical_outage(self):
+        a=self.ask('Вы телевизор Samsung продаёте?')
+        self.assertNotIn('technical',a.intents)
     def test_speed_up_request_is_technical_and_keeps_its_goal(self):
         for text in ('Здравствуйте, я вот хочу интернет сделать более мощным',
                      'Мне нужно увеличить скорость интернета',

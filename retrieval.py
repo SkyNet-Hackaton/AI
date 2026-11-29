@@ -31,11 +31,15 @@ class Knowledge:
             categories[category] = categories.get(category,0) + 1
         documents = [{
             'id': d['id'],
+            'source_id': d.get('source_id', d['id']),
             'title': d.get('title',''),
             'category': d.get('category',''),
             'kind': d.get('kind',''),
             'approved': bool(d.get('approved')),
             'synthetic': bool(d.get('synthetic')),
+            'url': d.get('url'),
+            'viewed_at': d.get('viewed_at'),
+            'fragments': list(d.get('fragments') or []),
             'keywords': d.get('keywords',''),
             'text': d.get('text',''),
             'intro': d.get('intro',''),
@@ -66,11 +70,14 @@ class Knowledge:
             },
         }
 
-    def search(self, query, limit=4):
+    def search(self, query, limit=4, approved_only=False):
         scores = (self.matrix @ self.vectorizer.transform([query]).T).toarray().ravel()
+        # Avoid turning a weak lexical overlap into an answer for an unknown
+        # question. Curated FAQ queries score above this threshold; unrelated
+        # text must fall through to clarification/operator routing.
         return [dict(self.docs[i], score=round(float(scores[i]), 4))
                 for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:limit]
-                if scores[i] >= .08]
+                if scores[i] >= .18 and (not approved_only or self.docs[i].get('approved'))]
 
     def guide(self, query, context=None):
         """Return one allowlist-shaped synthetic guide, or None.

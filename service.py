@@ -8,7 +8,13 @@ from internal import InternalReader
 from negation import denied_intents
 import json
 FIELDS={'technical':{'symptom','devices','address','since','goal','urgency'},'billing':{'payment_status','goal','contract'},'connection':{'address','goal'},'equipment':{'goal','indicator_color','indicator_state'},'commercial':{'goal'},'operator':{'goal'},'other':{'goal'}}
-APPROVED={'payment_methods':'billing','connection_info':'connection'}
+APPROVED={
+    'payment_methods':'billing','connection_info':'connection',
+    'skynet_lk':'other','skynet_llm_info':'other','skynet_faq':'other',
+    'skynet_password_reset':'other','skynet_app':'other',
+    'skynet_tariffs':'connection','skynet_connection':'connection',
+    'skynet_address_check':'connection','skynet_equipment':'equipment',
+}
 CLARIFICATION_CODES={'clarify_scope','clarify_service','clarify_problem'}
 def safe_clarification(text):
     if not isinstance(text,str): return None
@@ -16,6 +22,16 @@ def safe_clarification(text):
     # Hard-safety only: length and forbidden content. Topic-word whitelisting
     # used to discard natural clarifications that echo the client's words.
     if not value or len(value)>180 or any(x in value.casefold() for x in ('http://','https://','парол','код из смс','номер карты','руб')): return None
+    return value
+def safe_bounded(text):
+    if not isinstance(text,str): return None
+    value=' '.join(text.split()).strip()
+    if not value or len(value)>240: return None
+    # A bounded FAQ answer may explain where the customer enters a password;
+    # it must still reject SMS codes, card data, API keys and secrets.
+    if any(x in value.casefold() for x in ('код из смс','номер карты','api-ключ','секрет')): return None
+    urls=re.findall(r'https?://[^\s)]+',value,flags=re.I)
+    if any(not re.match(r'https://(?:[^/]+\.)?skynet\.ru(?:/|$)',u,re.I) for u in urls): return None
     return value
 PAYMENTS={'зачислен','не зачислен','неизвестно'}
 RECOMMEND={'technical':'Проверить линию и характер сбоя.','billing':'Проверить конкретный платёж по учётным данным.','connection':'Проверить адрес и возможность подключения.','equipment':'Уточнить оборудование и условия по утверждённым материалам.','commercial':'Передать коммерческому специалисту.','operator':'Уточнить тему и передать специалисту.','other':'Уточнить цель обращения.'}
@@ -68,7 +84,9 @@ class Service:
     def run(self,r):
         scores=self.local.probabilities(r.text);local=self.local_analyze(r,scores)
         query=r.text+' '+str(r.context.get('active_category') or '')
-        docs=self.knowledge.search(query)
+        # External answers may cite only approved official material. Synthetic
+        # guides remain available through the separate diagnostic path.
+        docs=self.knowledge.search(query, approved_only=True)
         backend='local_classifier_and_slots';a=local.model_copy(deep=True);dynamic=None;error=None;cloud_reply=None
         decision_source='local_policy';guard_reason=None;cloud_decision=None
         # Explicit extraction policy is separate from learned, uncalibrated scores.
@@ -99,7 +117,7 @@ class Service:
                 ctx={k:r.context[k] for k in ('state','active_category','pending_field','issues','history','rules','base_policies','verified_context','identity_status') if k in r.context}
                 if r.context.get('identity_status')!='verified':ctx.pop('verified_context',None)
                 a=self.provider.complete({'text':r.text,'context':ctx,'allowed_actions':r.allowed_actions,'retrieved_documents':[d for d in docs if d['id'] not in ('demo_tariffs','demo_equipment')],'dynamic_address_check':dynamic,'examples':self.examples,'local_proposal':local.model_dump()});backend='generative_llm'
-                cloud_reply=safe_clarification(a.suggested_reply) if a.action in ('clarify','collect') else None
+                cloud_reply=(safe_clarification(a.suggested_reply) if a.action in ('clarify','collect') else safe_bounded(a.suggested_reply) if a.action in ('answer_general','friendly_redirect') else None)
                 cloud_decision={'intents':list(a.intents),'action':a.action,'confidence':a.confidence,'action_confidence':a.action_confidence}
                 decision_source='llm'
                 a=self.sanitize(a,r,docs,local)
@@ -143,8 +161,10 @@ class Service:
         # Untrusted free-form LLM text is never forwarded as a suggested reply.
         # Core already owns actual spoken responses; retain safe local templates.
         if a.answer_id: a.suggested_reply=next(d['text'] for d in self.knowledge.docs if d['id']==a.answer_id)
-        elif decision_source=='llm' and a.action in ('clarify','collect','answer_general','friendly_redirect'):
+        elif decision_source=='llm' and a.action in ('clarify','collect'):
             a.suggested_reply=safe_clarification(a.suggested_reply) or 'Уточню детали, чтобы подобрать следующий шаг.'
+        elif decision_source=='llm' and a.action in ('answer_general','friendly_redirect'):
+            a.suggested_reply=cloud_reply or safe_bounded(a.suggested_reply) or 'Могу кратко объяснить общий принцип.'
         elif cloud_reply and a.action in ('clarify','collect'):
             a.suggested_reply=cloud_reply
         elif not a.intents and not a.selected_category:a.suggested_reply='Уточните, пожалуйста, какой вопрос необходимо решить.'
