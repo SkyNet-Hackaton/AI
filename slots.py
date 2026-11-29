@@ -53,7 +53,10 @@ class SlotExtractor:
             colors=re.search(r'оранжев\w*|красн\w*|зел[её]н\w*|ж[её]лт\w*|син\w*|бел\w*',t)
             color_values={'оранжевый':'orange','оранжевым':'orange','красный':'red','красным':'red','зеленый':'green','зелёный':'green','зеленым':'green','зелёным':'green','желтый':'yellow','жёлтый':'yellow','желтым':'yellow','жёлтым':'yellow','синий':'blue','синим':'blue','белый':'white','белым':'white'}
             if colors: fact('equipment','indicator_color',color_values.get(colors.group(0),'unknown'),text)
-            if re.search(r'горит|горит\s+ярко|светит|мигает',t): fact('equipment','indicator_state','on',text)
+            # Canonical indicator_state: negated first, then blinking, then on.
+            if re.search(r'не\s+горит|не\s+светит|погас\w*|потух',t): fact('equipment','indicator_state','off',text)
+            elif re.search(r'мига\w*|моргает',t): fact('equipment','indicator_state','blinking',text)
+            elif re.search(r'горит|светит',t): fact('equipment','indicator_state','on',text)
         # A standalone television fault is a support/equipment question. Do
         # not force it into the internet flow merely because "телевизор" is
         # also a possible device in an internet report.
@@ -67,19 +70,23 @@ class SlotExtractor:
         if re.search(r'оператор|живого человека|сотрудник',t) and not re.search(r'не (?:хочу|нужен|нужна|надо).{0,25}(?:оператор|сотрудник|человек)',t): add('operator')
         device_names=(('телефон','телефон'),('айфон','айфон'),('iphone','айфон'),('смартфон','смартфон'),('ноутбук','ноутбук'),('компьютер','компьютер'),('планшет','планшет'),('телевизор','телевизор'))
         devices=list(dict.fromkeys(value for token,value in device_names if token in t))
+        active=context.get('active_category'); pending=context.get('pending_field')
         device_fault=bool(
             devices
             and re.search(r'слом|разб|трес|не включ|экран|пульт|канал|не работает',t)
             and not re.search(r'интернет|вай[- ]?фай|сеть|связь',t))
         if device_fault:
             add('equipment');fact('equipment','goal',text)
-        if (devices or 'на всех' in t or 'оба устройства' in t) and not device_fault:
+        # A device name alone is not a technical outage: «телевизор продаёте?»
+        # must stay outside the internet-repair flow. Device facts belong to a
+        # technical issue only when the utterance also contains connectivity
+        # evidence; pending device questions are handled by the active slot.
+        if (devices or 'на всех' in t or 'оба устройства' in t) and not device_fault and (conn_cue or (active=='technical' and pending=='devices')):
             add('technical'); fact('technical','devices',', '.join(devices) if devices else 'все устройства' if 'на всех' in t else 'два устройства')
         if re.fullmatch(r'(?:вай[- ]?фай|wi[- ]?fi)',t.strip(' .!?')):
             add('technical');fact('technical','symptom','проблема с вай-фаем',text)
         if 'со вчера' in t: fact('technical','since','со вчерашнего дня')
         if 'через час' in t and ('встреч' in t or 'созвон' in t): fact('technical','goal','восстановить связь перед встречей через час'); fact('technical','urgency','через час')
-        active=context.get('active_category'); pending=context.get('pending_field')
         selected=None
         if re.search(r'с моего|с моей|с интернет|с техничес|сначала интернет',t): selected='technical'
         elif re.search(r'с оплаты|с платеж',t): selected='billing'
